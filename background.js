@@ -76,5 +76,7 @@ chrome.commands.onCommand.addListener(async (command) => {
 // NOTE: No chrome.action.onClicked listener — default_popup is set in the
 // manifest, so toolbar clicks open popup.html and never fire onClicked.
 // Toolbar-driven toggling flows through popup.js. Background only handles the
-// keyboard command (host_permissions:<all_urls> lets sendOrInject inject into
-// pages that lack the declarative content script).
+// keyboard command. The manifest declares no host_permissions: the declarative
+// content_scripts <all_urls> match injects content.js on normal loads, and the
+// activeTab grant from the keyboard command (plus the scripting permission)
+// authorizes sendOrInject's executeScript fallback for tabs open before install.

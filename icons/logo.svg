@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="128" height="128" viewBox="0 0 128 128">
+  <!-- Store/install tile: same tilted-page mark in white on the brand squircle. -->
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#5a9bff"/>
+      <stop offset="1" stop-color="#3b7df0"/>
+    </linearGradient>
+  </defs>
+  <rect x="4" y="4" width="120" height="120" rx="28" fill="url(#bg)"/>
+  <g transform="translate(16,16) scale(2.0)" fill="#ffffff">
+    <g transform="rotate(18 24 28)">
+      <rect x="13.5" y="18" width="21" height="23" rx="4"/>
+    </g>
+    <path d="M 9.3 17.5 A 17 17 0 0 1 36 13.5" fill="none" stroke="#ffffff" stroke-width="4.4" stroke-linecap="round"/>
+    <polygon points="38.5,6 40,19 29,14"/>
+  </g>
+</svg>

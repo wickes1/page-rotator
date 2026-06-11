@@ -1,0 +1,20 @@
+# Changelog
+
+Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/);
+versions follow [Semantic Versioning](https://semver.org/).
+
+## [1.0.0] — 2026-06-11
+
+### Added
+
+- Rotate the active page 90°, 180°, or 270° from the toolbar popup or with
+  `⌥ + Shift + R`.
+- Per-origin persistence: rotation state is remembered per site and survives
+  reloads.
+- Re-fit on native fullscreen (`⌃⌘F`) and on window resize.
+- Native vertical scrolling preserved after rotation — content lives in an
+  un-rotated scroll container, so the trackpad still scrolls the page normally.
+- Automatic neutralizing of the page's own `fixed`/`sticky` headers, cookie
+  bars, and chat widgets while rotated, whether set inline or via a stylesheet.
+- Exact viewport fill computed from `clientWidth`/`clientHeight`, so there's no
+  black gap on either overlay or classic scrollbars.

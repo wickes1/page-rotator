@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="48" height="48" viewBox="0 0 48 48">
+  <!-- Toolbar glyph: a solid page caught mid-rotation + a bold arrow.
+       Solid fill survives 16px; the tilt + arrow read as "rotate". -->
+  <g transform="rotate(18 24 28)">
+    <rect x="13.5" y="18" width="21" height="23" rx="4" fill="#4c8dff"/>
+  </g>
+  <path d="M 9.3 17.5 A 17 17 0 0 1 36 13.5" fill="none" stroke="#4c8dff" stroke-width="4.4" stroke-linecap="round"/>
+  <polygon points="38.5,6 40,19 29,14" fill="#4c8dff"/>
+</svg>

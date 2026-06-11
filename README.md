@@ -42,11 +42,7 @@ visible box.
    - **Chrome:** `chrome://extensions`
 3. Toggle **Developer mode** ON (top-right).
 4. Click **Load unpacked** and select this folder.
-5. The extension appears with no icon (by design) — pin it from the puzzle-piece
-   menu if you want a toolbar button.
-
-There are intentionally **no icon files**, so it loads with zero missing-asset
-warnings.
+5. Pin it from the puzzle-piece menu for a toolbar button.
 
 ## Set or change the keyboard shortcut
 
@@ -62,7 +58,7 @@ Find **Page Rotator → Toggle page rotation**, click the input, and press your
 desired combination. On macOS, `Ctrl` in this dialog maps to the literal Control
 key (it appears as `MacCtrl` internally); `⌥`/`Option` shows as `Alt`.
 
-## Reading workflow
+## Usage — reading workflow
 
 1. Open the comic.
 2. **Toggle rotation:** press **⌥ + Shift + R**, or click the toolbar button and
@@ -95,3 +91,28 @@ which is exactly what this is built for. `position: fixed`/`sticky` chrome
 set inline *or* via a stylesheet/class — content.js reads each element's
 computed position while rotated and flattens fixed/sticky ones to `static` so
 they scroll with the comic instead of pinning to a corner of the rotated frame.
+
+## How it compares
+
+Most "rotate" extensions flip the page but leave you fighting two scroll axes,
+black bars down the sides, and a page that's still the wrong shape. Page Rotator
+is built for *reading*.
+
+| | Page Rotator | Typical rotator |
+|---|---|---|
+| Scroll after rotating | Native, unchanged | Often broken / two-axis |
+| Fills the screen | Yes (exact viewport) | Black bars common |
+| Remembers per site | Yes, across reloads | Stateless |
+| Survives fullscreen | Yes | Not addressed |
+
+A detailed, sourced competitive analysis (including where competitors beat us)
+is maintained in the project's internal notes.
+
+## Screenshots
+
+See [`store/`](store/) for before/after and fullscreen captures (also used for
+the Chrome Web Store listing).
+
+## License
+
+[MIT](LICENSE) © wickes1
