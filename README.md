@@ -1,0 +1,97 @@
+# Page Rotator
+
+A Chrome/Brave MV3 extension that rotates the whole page 90°, 180°, or 270° so a
+vertical webcomic fills a **physically turned** MacBook screen. Rotation state is
+remembered per site (`origin`) and survives page reloads and native fullscreen.
+
+## Why
+
+Reading a long vertical comic on a laptop wastes most of the screen. Turn the
+extension on, enter fullscreen, and physically rotate the MacBook 90° — the comic
+now runs down the full height of the (now-tall) physical screen.
+
+## How it works (geometry)
+
+The extension injects a fixed, full-viewport frame (`#pr-stage`) sized to the
+**swapped** viewport and rotates it about its top-left corner, then translates
+it back into the viewport. Page content lives inside an un-rotated child
+(`#pr-scroll`) that the browser scrolls natively — so scrolling stays normal
+while only the visual frame turns, and content is centered so a comic narrower
+than the swapped width sits in the middle rather than against one edge.
+
+Dimensions are driven by CSS custom properties (`--pr-w` / `--pr-h`) that
+content.js sets from `documentElement.clientWidth`/`clientHeight` on
+load/resize/fullscreen. Those measurements exclude the scrollbar gutter, so the
+fill is exact on both overlay- and classic-scrollbar setups (plain `100vw` can
+include the gutter and open a thin gap). The vars fall back to `dvw`/`dvh`
+before the first JS pass, so dynamic-viewport mobile engines also track the
+visible box.
+
+| Angle | Result |
+|-------|--------|
+| 90°   | Clockwise. Comic's top maps to the screen's right edge. |
+| 270°  | Counter-clockwise. Comic's top maps to the screen's left edge. |
+| 180°  | Upside down (flip convenience, rarely the reading mode). |
+
+## Install (load unpacked) — Brave / Chrome on macOS
+
+1. Download/clone this folder so all files sit together (`manifest.json`,
+   `content.js`, `content.css`, `background.js`, `popup.*`).
+2. Open the extensions page:
+   - **Brave:** `brave://extensions`
+   - **Chrome:** `chrome://extensions`
+3. Toggle **Developer mode** ON (top-right).
+4. Click **Load unpacked** and select this folder.
+5. The extension appears with no icon (by design) — pin it from the puzzle-piece
+   menu if you want a toolbar button.
+
+There are intentionally **no icon files**, so it loads with zero missing-asset
+warnings.
+
+## Set or change the keyboard shortcut
+
+Default toggle shortcut: **Option (⌥) + Shift + R**. This is deliberately *not*
+`Cmd + Shift + R` (that's hard-reload).
+
+To view or rebind it:
+
+- **Brave:** open `brave://extensions/shortcuts`
+- **Chrome:** open `chrome://extensions/shortcuts`
+
+Find **Page Rotator → Toggle page rotation**, click the input, and press your
+desired combination. On macOS, `Ctrl` in this dialog maps to the literal Control
+key (it appears as `MacCtrl` internally); `⌥`/`Option` shows as `Alt`.
+
+## Reading workflow
+
+1. Open the comic.
+2. **Toggle rotation:** press **⌥ + Shift + R**, or click the toolbar button and
+   choose **90°** (or **270°**). The page rotates in place.
+3. **Go fullscreen:** press **Ctrl + Cmd + F** (`⌃⌘F`). The rotation re-fits the
+   new, larger viewport automatically.
+4. **Physically turn the MacBook 90°** so the screen is now tall:
+   - Choose **90°** if you rotate the laptop **counter-clockwise** (the screen's
+     right edge becomes the new top).
+   - Choose **270°** if you rotate the laptop **clockwise** (the screen's left
+     edge becomes the new top).
+   - Pick whichever matches the direction you physically turn — both fill the
+     screen identically; only the reading direction differs. (`rotate(90°)` is a
+     clockwise transform of the *content*, so the panel must be physically
+     turned the opposite way to read upright. Confirm on a real comic.)
+5. Scroll normally with the trackpad. The comic advances down the now-vertical
+   physical screen.
+6. To stop: press **⌥ + Shift + R** again (or click **Off**), then exit
+   fullscreen and turn the laptop back.
+
+## The one honest limitation
+
+**CSS media queries do not reflow.** Rotation is a pure visual transform — the
+page still *thinks* it's in its original (portrait) viewport, so responsive text
+sites won't re-lay-out to the new shape; you'd just get sideways desktop text.
+
+This is **fine for image-based comics** (and any fixed-width image content),
+which is exactly what this is built for. `position: fixed`/`sticky` chrome
+(headers, cookie bars, chat widgets) is neutralized automatically whether it's
+set inline *or* via a stylesheet/class — content.js reads each element's
+computed position while rotated and flattens fixed/sticky ones to `static` so
+they scroll with the comic instead of pinning to a corner of the rotated frame.

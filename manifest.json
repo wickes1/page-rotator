@@ -1,0 +1,32 @@
+{
+  "manifest_version": 3,
+  "name": "Page Rotator",
+  "description": "Rotate any page 90/180/270 degrees so webcomics fill a physically-turned MacBook screen. State persists per site.",
+  "version": "1.0.0",
+  "permissions": ["activeTab", "storage", "scripting"],
+  "host_permissions": ["<all_urls>"],
+  "action": {
+    "default_popup": "popup.html",
+    "default_title": "Page Rotator"
+  },
+  "background": {
+    "service_worker": "background.js"
+  },
+  "commands": {
+    "toggle-rotation": {
+      "suggested_key": {
+        "default": "Alt+Shift+R",
+        "mac": "Alt+Shift+R"
+      },
+      "description": "Toggle page rotation (cycles 0 -> 90)"
+    }
+  },
+  "content_scripts": [
+    {
+      "matches": ["<all_urls>"],
+      "run_at": "document_start",
+      "css": ["content.css"],
+      "js": ["content.js"]
+    }
+  ]
+}

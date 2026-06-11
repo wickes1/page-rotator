@@ -1,0 +1,338 @@
+/* ============================================================
+   Page Rotator — content.js  (run_at: document_start)
+   Per-origin state in chrome.storage.local keyed by location.origin:
+     { "<origin>": { enabled: boolean, angle: 0|90|180|270 } }
+   ============================================================ */
+(() => {
+  "use strict";
+
+  // Re-injection guard. content.js can arrive twice: once declaratively
+  // (manifest content_scripts) and once imperatively (background sendOrInject
+  // fallback). A second copy must no-op, or it registers duplicate onMessage /
+  // storage.onChanged / history listeners and double-builds the wrapper.
+  if (window.__pageRotatorLoaded) return;
+  window.__pageRotatorLoaded = true;
+
+  const ORIGIN = location.origin;
+  const STAGE_ID = "pr-stage";
+  const SCROLL_ID = "pr-scroll";
+  const ROT_CLASSES = ["rot90", "rot180", "rot270"];
+  const ANGLE_CLASS = { 90: "rot90", 180: "rot180", 270: "rot270" };
+  const VALID = [0, 90, 180, 270];
+
+  // Current in-page state mirror (kept in sync with storage).
+  let state = { enabled: false, angle: 0 };
+  let observer = null;
+
+  // ---- storage helpers (per-origin) ----
+  function readState() {
+    return new Promise((resolve) => {
+      chrome.storage.local.get(ORIGIN, (obj) => {
+        const s = obj && obj[ORIGIN];
+        resolve(
+          s && typeof s.angle === "number"
+            ? { enabled: !!s.enabled, angle: VALID.includes(s.angle) ? s.angle : 0 }
+            : { enabled: false, angle: 0 }
+        );
+      });
+    });
+  }
+
+  function writeState(next) {
+    return new Promise((resolve) => {
+      chrome.storage.local.set({ [ORIGIN]: next }, resolve);
+    });
+  }
+
+  // ---- DOM construction (safe whether or not body exists) ----
+  function bodyReady() {
+    return new Promise((resolve) => {
+      if (document.body) return resolve();
+      const t = setInterval(() => {
+        if (document.body) {
+          clearInterval(t);
+          resolve();
+        }
+      }, 10);
+      // Backstop: DOMContentLoaded guarantees body.
+      document.addEventListener("DOMContentLoaded", () => {
+        clearInterval(t);
+        resolve();
+      }, { once: true });
+    });
+  }
+
+  // Resolve once the full document is parsed (all top-level nodes exist). Used
+  // for the FIRST build on a persisted reload so buildWrapper re-parents the
+  // whole page at once instead of a half-parsed body (which causes FOUC and
+  // strays the parser appends after the wrapper exists).
+  function domParsed() {
+    return new Promise((resolve) => {
+      if (document.readyState !== "loading") return resolve();
+      document.addEventListener("DOMContentLoaded", () => resolve(), { once: true });
+    });
+  }
+
+  function buildWrapper() {
+    if (document.getElementById(STAGE_ID)) return; // idempotent
+    // Preserve scroll position: the document was the scroller until now.
+    const prevScroll =
+      window.scrollY || document.documentElement.scrollTop || document.body.scrollTop || 0;
+    const stage = document.createElement("div");
+    stage.id = STAGE_ID;
+    const scroll = document.createElement("div");
+    scroll.id = SCROLL_ID;
+    // #pr-scroll is a div, not focusable by default; make PageDown/Space scroll
+    // it without a prior click.
+    scroll.tabIndex = -1;
+    // Move ALL current body children into the scroller. We keep <body> itself
+    // (re-parenting body breaks too many sites); only relocate its children.
+    while (document.body.firstChild) {
+      const node = document.body.firstChild;
+      if (node === stage) break; // safety; shouldn't occur
+      scroll.appendChild(node);
+    }
+    stage.appendChild(scroll);
+    document.body.appendChild(stage);
+    scroll.scrollTop = prevScroll; // transfer scroll to the new scroller
+  }
+
+  function teardownWrapper() {
+    const stage = document.getElementById(STAGE_ID);
+    const scroll = document.getElementById(SCROLL_ID);
+    if (!stage || !scroll) return;
+    const prevScroll = scroll.scrollTop || 0;
+    while (scroll.firstChild) document.body.appendChild(scroll.firstChild);
+    stage.remove();
+    // Restore scroll to the document, now the scroller again.
+    document.documentElement.scrollTop = prevScroll;
+    document.body.scrollTop = prevScroll;
+  }
+
+  // Non-rendered / framework-root tags we must NOT re-parent. Moving a <script>
+  // re-executes it and breaks document.currentScript; moving a portal/overlay
+  // root that a library mounts on <body> breaks its positioning/event
+  // delegation. Leave those at body level.
+  const SKIP_RELOCATE_TAGS = new Set([
+    "SCRIPT", "STYLE", "LINK", "TEMPLATE", "NOSCRIPT", "META", "TITLE", "BASE"
+  ]);
+
+  // ---- SPA guard: relocate stray top-level nodes back into the scroller ----
+  function startObserver() {
+    if (observer) return;
+    observer = new MutationObserver((mutations) => {
+      const stage = document.getElementById(STAGE_ID);
+      const scroll = document.getElementById(SCROLL_ID);
+      if (!stage || !scroll) return;
+      let moved = false;
+      for (const m of mutations) {
+        for (const node of m.addedNodes) {
+          // Only relocate rendered element nodes. Skip text/comment nodes and
+          // non-rendered/framework-root tags.
+          if (node.nodeType !== 1) continue;
+          if (SKIP_RELOCATE_TAGS.has(node.tagName)) continue;
+          // A new direct child of <body> that is NOT our stage = stray content.
+          if (node.parentNode === document.body && node !== stage) {
+            // Don't drag page-level fixed overlays (portals) into the rotated
+            // frame; they're meant to pin to the real viewport.
+            if (getComputedStyle(node).position === "fixed") continue;
+            scroll.appendChild(node);
+            moved = true;
+          }
+        }
+      }
+      if (moved) {
+        // Newly relocated subtrees may carry their own fixed/sticky chrome.
+        neutralizeFixedSticky();
+      }
+    });
+    observer.observe(document.body, { childList: true });
+  }
+
+  function stopObserver() {
+    if (observer) {
+      observer.disconnect();
+      observer = null;
+    }
+  }
+
+  // ---- dimension vars (real visible box, scrollbar-gutter excluded) ----
+  // clientWidth/clientHeight EXCLUDE the scrollbar and track the layout
+  // viewport, so the rotated stage fills exactly the visible area on any
+  // scrollbar mode (overlay or classic) and on fullscreen/resize. CSS falls
+  // back to dvw/dvh before this runs at document_start.
+  function syncDims() {
+    const html = document.documentElement;
+    html.style.setProperty("--pr-w", html.clientWidth + "px");
+    html.style.setProperty("--pr-h", html.clientHeight + "px");
+  }
+
+  function clearDims() {
+    const html = document.documentElement;
+    html.style.removeProperty("--pr-w");
+    html.style.removeProperty("--pr-h");
+  }
+
+  // ---- apply / remove ----
+  function applyClasses(angle) {
+    const html = document.documentElement;
+    html.classList.remove(...ROT_CLASSES);
+    if (ANGLE_CLASS[angle]) {
+      html.classList.add(ANGLE_CLASS[angle]);
+      syncDims();
+    } else {
+      clearDims();
+    }
+  }
+
+  // ---- neutralize stylesheet/class-defined fixed & sticky chrome ----
+  // Attribute selectors in content.css only catch INLINE position; anything set
+  // via a class needs the computed value, which only JS can read.
+  function neutralizeFixedSticky() {
+    const scroll = document.getElementById(SCROLL_ID);
+    if (!scroll) return;
+    const els = scroll.querySelectorAll("*");
+    for (const el of els) {
+      const pos = getComputedStyle(el).position;
+      if (pos === "fixed" || pos === "sticky") {
+        el.classList.add("pr-neutralized");
+      }
+    }
+  }
+
+  async function render() {
+    await bodyReady();
+    const active = state.enabled && state.angle !== 0;
+    if (active) {
+      // First build of a persisted reload must wait for the full parse so the
+      // whole page is re-parented at once (no FOUC, no missed strays). The
+      // rot* class on <html> + background:#000 (set at document_start) already
+      // hides the un-rotated content during parsing.
+      if (!document.getElementById(STAGE_ID)) await domParsed();
+      buildWrapper();
+      applyClasses(state.angle);
+      neutralizeFixedSticky();
+      startObserver();
+    } else {
+      applyClasses(0);
+      stopObserver();
+      teardownWrapper();
+    }
+  }
+
+  // ---- mutation serialization ----
+  // setState/toggle/render do async DOM surgery across awaits. A fast double
+  // Alt+Shift+R, a popup click mid-keyboard-toggle, or storage.onChanged firing
+  // in flight can interleave two runs and split the DOM (teardown moving
+  // children back to body while a concurrent build moves them in). Route every
+  // mutating path through one promise chain so they run strictly in order.
+  let queue = Promise.resolve();
+  function run(fn) {
+    queue = queue.then(fn, fn);
+    return queue;
+  }
+
+  function normalize(next) {
+    const s = {
+      enabled: !!next.enabled,
+      angle: VALID.includes(next.angle) ? next.angle : 0
+    };
+    if (s.angle === 0) s.enabled = false;
+    if (s.enabled && s.angle === 0) s.angle = 90;
+    return s;
+  }
+
+  async function commit(next) {
+    state = normalize(next);
+    await writeState(state);
+    await render();
+  }
+
+  // ---- public operations (called by messages) ----
+  function setState(next) {
+    return run(() => commit(next));
+  }
+
+  function toggle() {
+    // Cycle: off -> 90 -> off. (Other angles set explicitly from popup.)
+    // Read `state` inside the queued task so a queued toggle sees the result of
+    // the prior queued mutation, not a stale closure value.
+    return run(() =>
+      commit(
+        state.enabled
+          ? { enabled: false, angle: 0 }
+          : { enabled: true, angle: state.angle && state.angle !== 0 ? state.angle : 90 }
+      )
+    );
+  }
+
+  // ---- viewport / fullscreen re-assert ----
+  // Recompute the real visible dimensions (fullscreen/address-bar/resize all
+  // change clientWidth/clientHeight) and re-add the class in case the site
+  // stripped it. This is now load-bearing, not a no-op.
+  function reassert() {
+    if (state.enabled && state.angle !== 0) {
+      applyClasses(state.angle);
+    }
+  }
+  window.addEventListener("fullscreenchange", reassert);
+  window.addEventListener("resize", reassert);
+
+  // ---- SPA navigation via history API ----
+  for (const m of ["pushState", "replaceState"]) {
+    const orig = history[m];
+    history[m] = function (...args) {
+      const r = orig.apply(this, args);
+      // Re-assert after the route swap settles (serialized with other mutations).
+      run(render);
+      return r;
+    };
+  }
+  window.addEventListener("popstate", () => run(render));
+
+  // ---- cross-tab / popup sync ----
+  chrome.storage.onChanged.addListener((changes, area) => {
+    if (area !== "local" || !changes[ORIGIN]) return;
+    const nv = changes[ORIGIN].newValue || { enabled: false, angle: 0 };
+    const same = nv.enabled === state.enabled && nv.angle === state.angle;
+    if (same) return;
+    run(async () => {
+      state = normalize(nv);
+      await render();
+    });
+  });
+
+  // ---- message channel (popup + background) ----
+  chrome.runtime.onMessage.addListener((msg, _sender, sendResponse) => {
+    (async () => {
+      if (!msg || typeof msg !== "object") {
+        sendResponse({ ok: false });
+        return;
+      }
+      if (msg.type === "toggle") {
+        await toggle();
+      } else if (msg.type === "set") {
+        const angle = VALID.includes(msg.angle) ? msg.angle : 0;
+        await setState({ enabled: angle !== 0, angle });
+      } else if (msg.type === "get") {
+        // fall through to respond with state
+      }
+      sendResponse({ ok: true, state });
+    })();
+    return true; // async response
+  });
+
+  // ---- boot: read persisted state and apply (serialized) ----
+  run(async () => {
+    state = await readState();
+    // Paint the rotation class on <html> NOW (document_start), before the
+    // deferred parse-wait in render(). The html.rotXX { background:#000 } rule
+    // hides the still-un-rotated content while the parser runs, killing the
+    // flash-of-un-rotated-page on every persisted reload. render() then builds
+    // the wrapper once the DOM is fully parsed.
+    if (state.enabled && state.angle !== 0) {
+      document.documentElement.classList.add(ANGLE_CLASS[state.angle]);
+    }
+    await render();
+  });
+})();

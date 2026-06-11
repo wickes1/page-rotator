@@ -1,0 +1,145 @@
+/* ============================================================
+   Page Rotator — content.css
+   Classes are toggled on <html> by content.js: .rot90 / .rot180 / .rot270
+   Wrapper elements injected by content.js: #pr-stage > #pr-scroll
+   ============================================================ */
+
+/* When any rotation is active, the document itself must NOT scroll.
+   #pr-scroll is the single, deterministic scroll container. */
+html.rot90,
+html.rot180,
+html.rot270 {
+  overflow: hidden !important;
+  margin: 0 !important;
+  background: #000 !important;
+}
+
+html.rot90 > body,
+html.rot180 > body,
+html.rot270 > body {
+  overflow: hidden !important;
+  margin: 0 !important;
+  background: #000 !important;
+}
+
+/* ---- The rotated frame. Pinned to the viewport, holds the visual rotation. ---- */
+#pr-stage {
+  position: fixed;
+  top: 0;
+  left: 0;
+  transform-origin: 0 0;     /* top-left pivot; matches the corner math */
+  box-sizing: border-box;
+  background: #000;          /* fills any sub-pixel seam during repaint */
+  z-index: 2147483647;
+}
+
+/* ---- The scroll container. An axis-aligned box from the engine's POV. ---- */
+#pr-scroll {
+  width: 100%;
+  height: 100%;
+  box-sizing: border-box;
+  background: #000;
+  /* Center content horizontally so a comic narrower than the swapped stage
+     width sits in the middle instead of hugging one edge (which renders as a
+     black bar on the opposite physical edge after rotation). */
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  /* Scroll lives HERE, never on the rotated #pr-stage.
+     A transformed element's own scrollbar scrolls the un-rotated overflow. */
+  overflow-x: hidden;
+  overflow-y: auto;
+  -webkit-overflow-scrolling: touch;
+}
+
+/* Scale image panels down to the swapped stage width instead of clipping a
+   comic authored wider than the stage. overflow-x:hidden above would otherwise
+   silently truncate the right edge of every panel. */
+#pr-scroll img {
+  max-width: 100%;
+  height: auto;
+}
+
+/* #pr-scroll is a column flexbox (for the align-items:center centering above).
+   Flex children default to flex-shrink:1, so a long comic gets COMPRESSED to the
+   container height instead of overflowing — which silently kills vertical scroll
+   (the whole point of a reader). Pin every child to its natural size so the
+   content overflows and #pr-scroll scrolls. Verified in a real Chrome: without
+   this, scrollHeight collapses to clientHeight. */
+#pr-scroll > * {
+  flex-shrink: 0;
+}
+
+/* Hide the scroller's scrollbar — after rotation it renders on an
+   unexpected physical edge. Acceptable for a reading mode. */
+#pr-scroll {
+  scrollbar-width: none;          /* Firefox */
+}
+#pr-scroll::-webkit-scrollbar {   /* Chromium/Blink */
+  width: 0;
+  height: 0;
+  display: none;
+}
+
+/* Dimensions are driven by --pr-w / --pr-h, set on <html> by content.js from
+   documentElement.clientWidth/clientHeight. Those EXCLUDE the scrollbar gutter,
+   so the translate cannot over-shift the way 100vw/100vh can on classic-
+   scrollbar setups. The vw/vh fallbacks below cover the first paint at
+   document_start before the JS has set the vars (and on dynamic-viewport
+   engines dvw/dvh track the visual viewport better than vw/vh). */
+html.rot90,
+html.rot180,
+html.rot270 {
+  --pr-w: 100dvw;
+  --pr-h: 100dvh;
+}
+
+/* ---- 90deg clockwise: swap dims, push right by one viewport width ---- */
+html.rot90 #pr-stage {
+  width: var(--pr-h);
+  height: var(--pr-w);
+  transform: translate(var(--pr-w), 0) rotate(90deg);
+}
+
+/* ---- 270deg (= 90 CCW): same swap, push down by one viewport height ---- */
+html.rot270 #pr-stage {
+  width: var(--pr-h);
+  height: var(--pr-w);
+  transform: translate(0, var(--pr-h)) rotate(270deg);
+}
+
+/* ---- 180deg: no swap, push right+down by one viewport each ---- */
+html.rot180 #pr-stage {
+  width: var(--pr-w);
+  height: var(--pr-h);
+  transform: translate(var(--pr-w), var(--pr-h)) rotate(180deg);
+}
+
+/* ----------------------------------------------------------------
+   Neutralize the page's own fixed/sticky chrome WHILE rotated.
+   position:fixed/sticky descendants of a transformed ancestor re-root
+   to #pr-stage and would otherwise pin to a corner of the rotated frame
+   (sideways headers, cookie bars, chat widgets). Force them to flow
+   inline so they rotate as ordinary content.
+   ---------------------------------------------------------------- */
+html.rot90  #pr-scroll [style*="position: fixed"],
+html.rot180 #pr-scroll [style*="position: fixed"],
+html.rot270 #pr-scroll [style*="position: fixed"],
+html.rot90  #pr-scroll [style*="position:fixed"],
+html.rot180 #pr-scroll [style*="position:fixed"],
+html.rot270 #pr-scroll [style*="position:fixed"],
+html.rot90  #pr-scroll [style*="position: sticky"],
+html.rot180 #pr-scroll [style*="position: sticky"],
+html.rot270 #pr-scroll [style*="position: sticky"],
+html.rot90  #pr-scroll [style*="position:sticky"],
+html.rot180 #pr-scroll [style*="position:sticky"],
+html.rot270 #pr-scroll [style*="position:sticky"] {
+  position: static !important;
+}
+
+/* Stylesheet/class-applied fixed/sticky cannot be matched by attribute
+   selectors. content.js walks #pr-scroll, reads getComputedStyle().position,
+   and tags any fixed/sticky element with this class. */
+#pr-scroll .pr-neutralized {
+  position: static !important;
+}
