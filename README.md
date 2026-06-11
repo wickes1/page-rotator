@@ -4,6 +4,8 @@ A Chrome/Brave MV3 extension that rotates the whole page 90°, 180°, or 270° s
 vertical webcomic fills a **physically turned** MacBook screen. Rotation state is
 remembered per site (`origin`) and survives page reloads and native fullscreen.
 
+![Before and after — the same webcomic, finally using the whole screen](store/screenshot-1-compare.png)
+
 ## Why
 
 Reading a long vertical comic on a laptop wastes most of the screen. Turn the
@@ -94,25 +96,30 @@ they scroll with the comic instead of pinning to a corner of the rotated frame.
 
 ## How it compares
 
-Most "rotate" extensions flip the page but leave you fighting two scroll axes,
-black bars down the sides, and a page that's still the wrong shape. Page Rotator
-is built for *reading*.
+The category leader is [**Webpage Rotator**](https://chromewebstore.google.com/detail/webpage-rotator/kbgnmligkgbfigdjdjdahpgmklejinjn)
+— ~20k users, 4.1★. It rotates 90° per click with a plain CSS transform, and its
+own top reviews name the same three problems: the page keeps its wide shape,
+black bars appear on the sides, and *"how do I scroll?"*. Page Rotator is built to
+fix exactly those.
 
-| | Page Rotator | Typical rotator |
+| | **Page Rotator** | **Webpage Rotator** (leader) |
 |---|---|---|
-| Scroll after rotating | Native, unchanged | Often broken / two-axis |
-| Fills the screen | Yes (exact viewport) | Black bars common |
-| Remembers per site | Yes, across reloads | Stateless |
-| Survives fullscreen | Yes | Not addressed |
+| Scroll after rotating | Native — the trackpad scrolls as usual | Reviewers ask *"how do I scroll?"* |
+| Fills the screen | Exact viewport, no black bars | Black bars on the sides |
+| Shape after 90° | Swaps to the turned (tall) shape | Stays wide — the top complaint |
+| Remembers per site | Yes, across reloads | Stateless — reload resets to 0° |
+| Survives fullscreen | Re-fits on `⌃⌘F` | Not addressed |
+| Site's fixed/sticky chrome | Flattened so it scrolls along | Left pinned sideways |
 
-A detailed, sourced competitive analysis (including where competitors beat us)
-is maintained in the project's internal notes.
+Figures from the Chrome Web Store (2026-06). The visual-only trade-off below
+applies to every rotator in this category, this one included.
 
 ## Screenshots
 
-See [`store/`](store/) for before/after and fullscreen captures (also used for
-the Chrome Web Store listing).
+**Before** — a tall webcomic uses a thin strip; most of the screen sits empty:
 
-## License
+![Before: a vertical webcomic centered in a narrow column on a wide laptop screen](store/screenshot-2-before.png)
 
-[MIT](LICENSE) © wickes1
+**After** — rotate 90°, turn the laptop, and the comic fills the screen:
+
+![After: the same comic rotated to fill the full height of a turned screen](store/screenshot-3-after.png)
