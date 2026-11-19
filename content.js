@@ -13,6 +13,12 @@
   if (window.__pageRotatorLoaded) return;
   window.__pageRotatorLoaded = true;
 
+  // Rotation needs an HTML document: classes on <html>, a <body> to wrap. A
+  // standalone SVG or XML file has neither, so stay inert there. Nothing then
+  // waits on a body that never comes, and the popup sees no receiver and shows
+  // its unsupported state.
+  if (!(document.documentElement instanceof HTMLHtmlElement)) return;
+
   const ORIGIN = location.origin;
   const STAGE_ID = "pr-stage";
   const SCROLL_ID = "pr-scroll";
@@ -305,19 +311,26 @@
   // ---- message channel (popup + background) ----
   chrome.runtime.onMessage.addListener((msg, _sender, sendResponse) => {
     (async () => {
-      if (!msg || typeof msg !== "object") {
+      // Every path must answer: `return true` below holds the channel open,
+      // and a sender left without a reply waits until the tab goes away.
+      try {
+        if (!msg || typeof msg !== "object") {
+          sendResponse({ ok: false });
+          return;
+        }
+        if (msg.type === "toggle") {
+          await toggle();
+        } else if (msg.type === "set") {
+          const angle = VALID.includes(msg.angle) ? msg.angle : 0;
+          await setState({ enabled: angle !== 0, angle });
+        } else if (msg.type !== "get") {
+          sendResponse({ ok: false });
+          return;
+        }
+        sendResponse({ ok: true, state });
+      } catch {
         sendResponse({ ok: false });
-        return;
       }
-      if (msg.type === "toggle") {
-        await toggle();
-      } else if (msg.type === "set") {
-        const angle = VALID.includes(msg.angle) ? msg.angle : 0;
-        await setState({ enabled: angle !== 0, angle });
-      } else if (msg.type === "get") {
-        // fall through to respond with state
-      }
-      sendResponse({ ok: true, state });
     })();
     return true; // async response
   });

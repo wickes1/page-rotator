@@ -3,6 +3,13 @@
 Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/);
 versions follow [Semantic Versioning](https://semver.org/).
 
+## [Unreleased]
+
+### Fixed
+
+- Opening an SVG or XML file directly no longer leaves the popup waiting on a
+  page that can never rotate; such documents are reported as unsupported.
+
 ## [1.0.0] — 2026-06-11
 
 ### Added
