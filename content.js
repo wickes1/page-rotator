@@ -229,12 +229,19 @@
     const html = document.documentElement;
     html.style.setProperty("--pr-w", html.clientWidth + "px");
     html.style.setProperty("--pr-h", html.clientHeight + "px");
+    // Unitless short/long ratio for content.css to fit a quarter-turned
+    // fullscreen element; CSS cannot divide one length by another there.
+    html.style.setProperty(
+      "--pr-fit",
+      Math.min(html.clientWidth / html.clientHeight, html.clientHeight / html.clientWidth)
+    );
   }
 
   function clearDims() {
     const html = document.documentElement;
     html.style.removeProperty("--pr-w");
     html.style.removeProperty("--pr-h");
+    html.style.removeProperty("--pr-fit");
   }
 
   // ---- apply / remove ----

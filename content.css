@@ -131,3 +131,38 @@ html.rot180 #pr-stage {
 #pr-scroll .pr-neutralized {
   position: static !important;
 }
+
+/* ----------------------------------------------------------------
+   Top layer. dialog.showModal() lifts the dialog out of #pr-stage into
+   the browser's top layer, where the stage's transform does not reach,
+   so it would sit sideways relative to the rotated page. Turn it by the
+   same angle. `rotate`, not `transform`, so a site's own transform
+   (centring, open animation) still composes with it. The browser
+   centres a modal dialog in the viewport, and a turn about its own
+   centre keeps it there.
+   ---------------------------------------------------------------- */
+html.rot90  dialog:modal { rotate: 90deg; }
+html.rot180 dialog:modal { rotate: 180deg; }
+html.rot270 dialog:modal { rotate: 270deg; }
+
+/* The browser caps a modal dialog at the viewport minus a margin. After a
+   quarter turn its height lies along the viewport's width, so that is its
+   cap. Its width is capped by the shorter side: wider than the viewport, the
+   browser's centring gives up and the turn would no longer be about the
+   middle of the screen. */
+html.rot90  dialog:modal,
+html.rot270 dialog:modal {
+  max-width: calc(min(var(--pr-w), var(--pr-h)) - 2em - 6px);
+  max-height: calc(var(--pr-w) - 2em - 6px);
+}
+
+/* An element in fullscreen (a video, a reader's own fullscreen mode) is in
+   the top layer too. The browser pins it to the un-rotated screen size with
+   !important rules no page or extension stylesheet can override, so a quarter
+   turn cannot give it the screen's turned shape. Turn it and scale it down to
+   fit instead, the way a landscape video sits on a portrait screen. --pr-fit
+   (short side / long side) is set by content.js; `scale` cannot derive it
+   from two lengths. A half turn needs no scaling. */
+html.rot90  :not(:root):fullscreen { rotate: 90deg;  scale: var(--pr-fit, 1); }
+html.rot180 :not(:root):fullscreen { rotate: 180deg; }
+html.rot270 :not(:root):fullscreen { rotate: 270deg; scale: var(--pr-fit, 1); }

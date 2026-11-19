@@ -7,6 +7,10 @@ versions follow [Semantic Versioning](https://semver.org/).
 
 ### Fixed
 
+- Modal dialogs (`dialog.showModal()`) and elements put into fullscreen (a
+  video, a reader's own fullscreen mode) turn with the page instead of showing
+  sideways on top of it. At 90° and 270° a fullscreen element is scaled down to
+  fit, because the browser fixes its size to the un-rotated screen.
 - Space, Page Down and the arrow keys scroll the rotated page straight away,
   without clicking on it first.
 - Pages that load images as you scroll (listening for scroll on the window)
