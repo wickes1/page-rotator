@@ -7,6 +7,8 @@ versions follow [Semantic Versioning](https://semver.org/).
 
 ### Fixed
 
+- Embedded frames (players, comment boxes, ads) no longer reload every time
+  rotation is switched on or off, on browsers that support `moveBefore()`.
 - Your scroll position is kept when you rotate and when you turn rotation off;
   both used to jump back to the top of the page.
 - Rotation now repairs itself when the site rewrites the `<html>` class list or

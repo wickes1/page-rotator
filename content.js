@@ -87,6 +87,20 @@
     });
   }
 
+  // Re-parent without resetting the node. appendChild removes and re-inserts,
+  // which reloads every iframe (and restarts media) inside the moved subtree on
+  // each toggle; moveBefore keeps that state. Older Chromium lacks it, and it
+  // throws for nodes it cannot move atomically, so fall back to appendChild.
+  function move(parent, node) {
+    if (parent.moveBefore) {
+      try {
+        parent.moveBefore(node, null);
+        return;
+      } catch { /* fall through */ }
+    }
+    parent.appendChild(node);
+  }
+
   // Returns the document's scroll offset for the caller to hand to the new
   // scroller. It cannot be assigned here: until the rot* class gives the stage
   // a size, #pr-scroll has nothing to scroll and drops the value.
@@ -102,15 +116,15 @@
     // #pr-scroll is a div, not focusable by default; make PageDown/Space scroll
     // it without a prior click.
     scroll.tabIndex = -1;
-    // Move ALL current body children into the scroller. We keep <body> itself
-    // (re-parenting body breaks too many sites); only relocate its children.
-    while (document.body.firstChild) {
-      const node = document.body.firstChild;
-      if (node === stage) break; // safety; shouldn't occur
-      scroll.appendChild(node);
-    }
+    // The stage goes into <body> first: moveBefore only works between two
+    // connected parents.
     stage.appendChild(scroll);
     document.body.appendChild(stage);
+    // Move ALL current body children into the scroller. We keep <body> itself
+    // (re-parenting body breaks too many sites); only relocate its children.
+    while (document.body.firstChild !== stage) {
+      move(scroll, document.body.firstChild);
+    }
     return prevScroll;
   }
 
@@ -122,7 +136,7 @@
     const scroll = document.getElementById(SCROLL_ID);
     if (!stage || !scroll) return null;
     const prevScroll = scroll.scrollTop || 0;
-    while (scroll.firstChild) document.body.appendChild(scroll.firstChild);
+    while (scroll.firstChild) move(document.body, scroll.firstChild);
     stage.remove();
     return prevScroll;
   }
@@ -164,7 +178,7 @@
             // Don't drag page-level fixed overlays (portals) into the rotated
             // frame; they're meant to pin to the real viewport.
             if (getComputedStyle(node).position === "fixed") continue;
-            scroll.appendChild(node);
+            move(scroll, node);
             moved = true;
           }
         }
