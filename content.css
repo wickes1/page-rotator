@@ -57,10 +57,22 @@ html.rot270 > body {
 
 /* Scale image panels down to the swapped stage width instead of clipping a
    comic authored wider than the stage. overflow-x:hidden above would otherwise
-   silently truncate the right edge of every panel. */
-#pr-scroll img {
+   silently truncate the right edge of every panel.
+   :where() keeps this at zero specificity: it is a default for images the site
+   leaves unsized, and any size the site does set (a 32px-high logo, an avatar)
+   wins. With the ID's specificity, height:auto blew those up to natural size. */
+:where(#pr-scroll img) {
   max-width: 100%;
   height: auto;
+}
+
+/* align-items:center above shrink-wraps every top-level block to its content,
+   which is what centres a narrow comic but also squeezes a full-width site
+   header or footer into a short centred bar. Those are never the comic, so let
+   them span the frame again. Zero specificity, and it only bites when the site
+   left the element's width and side margins alone. */
+:where(#pr-scroll) > :where(header, nav, footer) {
+  align-self: stretch;
 }
 
 /* #pr-scroll is a column flexbox (for the align-items:center centering above).
