@@ -7,12 +7,18 @@
   const buttons = Array.from(document.querySelectorAll(".btn"));
   const originEl = document.getElementById("origin");
 
-  let activeTab = null;
-  let origin = null;
+  // The only schemes a content script can run on (same list as background.js).
+  const SUPPORTED = ["http:", "https:", "file:"];
 
-  function originOf(url) {
+  let activeTab = null;
+
+  // Origin of a page that can be rotated, or null for everything else
+  // (chrome://, extension pages, about:blank, or no URL because the activeTab
+  // grant does not cover the page).
+  function supportedOrigin(url) {
     try {
-      return new URL(url).origin;
+      const u = new URL(url);
+      return SUPPORTED.includes(u.protocol) ? u.origin : null;
     } catch {
       return null;
     }
@@ -59,9 +65,10 @@
     if (res && res.state) paint(res.state);
   }
 
-  // No content script can run here (restricted page, or activeTab grant
-  // lapsed). Disable the controls and say so instead of offering buttons that
-  // do nothing.
+  // No content script can run here: an unsupported scheme, or a supported one
+  // that still refused the inject (the Web Store, a file:// page without file
+  // access, a bare SVG). Disable the controls and say so instead of offering
+  // buttons that do nothing.
   function showUnsupported() {
     originEl.textContent = "unsupported page";
     originEl.title = "";
@@ -73,7 +80,7 @@
   async function init() {
     const [tab] = await chrome.tabs.query({ active: true, lastFocusedWindow: true });
     activeTab = tab;
-    origin = tab ? originOf(tab.url) : null;
+    const origin = tab ? supportedOrigin(tab.url) : null;
 
     if (!origin) {
       showUnsupported();

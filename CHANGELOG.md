@@ -18,6 +18,10 @@ versions follow [Semantic Versioning](https://semver.org/).
 
 ### Fixed
 
+- Pages that cannot be rotated — browser pages, the Chrome Web Store, other
+  extensions' pages, local files without file access — now show "unsupported
+  page" with the buttons disabled, and nothing is saved for them. Some of
+  these used to light a button and store a setting while the page did nothing.
 - The popup now works on tabs that were already open when the extension was
   installed or updated: it rotates them, and can turn rotation off again. A
   button only lights up when the page has actually rotated.

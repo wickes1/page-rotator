@@ -4,11 +4,16 @@
    chrome.storage; this worker only delivers the keyboard command.
    ============================================================ */
 
-function originOf(url) {
+// The only schemes a content script can run on. chrome://, the Web Store,
+// extension pages and about:blank are out; tab.url is also absent whenever the
+// command's activeTab grant does not cover the page.
+const SUPPORTED = ["http:", "https:", "file:"];
+
+function isSupported(url) {
   try {
-    return new URL(url).origin;
+    return SUPPORTED.includes(new URL(url).protocol);
   } catch {
-    return null;
+    return false;
   }
 }
 
@@ -34,9 +39,7 @@ async function sendOrInject(tabId, message) {
 }
 
 async function toggleActiveTab(tab) {
-  if (!tab || !tab.id || !tab.url) return;
-  const origin = originOf(tab.url);
-  if (!origin || origin === "null") return; // unsupported scheme
+  if (!tab || !tab.id || !isSupported(tab.url)) return;
 
   // The content script owns the state and every storage write, so a page that
   // cannot run it (Web Store, extension pages) never gets a stored setting.
