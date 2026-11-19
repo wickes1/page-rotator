@@ -50,6 +50,9 @@ html.rot270 > body {
   overflow-x: hidden;
   overflow-y: auto;
   -webkit-overflow-scrolling: touch;
+  /* content.js focuses the scroller so keys scroll it; after the keyboard
+     shortcut that focus would otherwise draw a ring around the whole page. */
+  outline: none;
 }
 
 /* Scale image panels down to the swapped stage width instead of clipping a

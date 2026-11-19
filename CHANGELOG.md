@@ -7,6 +7,10 @@ versions follow [Semantic Versioning](https://semver.org/).
 
 ### Fixed
 
+- Space, Page Down and the arrow keys scroll the rotated page straight away,
+  without clicking on it first.
+- Pages that load images as you scroll (listening for scroll on the window)
+  keep loading them while rotated.
 - Overlays that open after the page is rotated — lightboxes, login modals,
   consent bars — now appear over the rotated page. They used to be hidden
   behind it, or dropped into the page flow as a plain block.

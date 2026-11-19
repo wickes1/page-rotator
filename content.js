@@ -114,8 +114,15 @@
     const scroll = document.createElement("div");
     scroll.id = SCROLL_ID;
     // #pr-scroll is a div, not focusable by default; make PageDown/Space scroll
-    // it without a prior click.
+    // it without a prior click (render() focuses it once it has a size).
     scroll.tabIndex = -1;
+    // The document no longer scrolls, so page code listening on window or
+    // document (lazy loaders, infinite scroll) would never hear a scroll again.
+    // Element scroll events do not bubble; replay each one where a document
+    // scroll would have fired.
+    scroll.addEventListener("scroll", () => {
+      document.dispatchEvent(new Event("scroll", { bubbles: true }));
+    }, { passive: true });
     // The stage goes into <body> first: moveBefore only works between two
     // connected parents.
     stage.appendChild(scroll);
@@ -275,7 +282,16 @@
       applyClasses(state.angle);
       // Transfer scroll to the new scroller, now that it has a size.
       if (prevScroll) document.getElementById(SCROLL_ID).scrollTop = prevScroll;
-      if (prevScroll !== null) neutralizeFixedSticky();
+      if (prevScroll !== null) {
+        neutralizeFixedSticky();
+        // Keys go to the focused element, and <body> no longer scrolls. Take
+        // focus only if nothing else has it (never out of a text field), and
+        // without the scroll-into-view that focus() does by default.
+        const active = document.activeElement;
+        if (!active || active === document.body) {
+          document.getElementById(SCROLL_ID).focus({ preventScroll: true });
+        }
+      }
       startObserver();
     } else {
       stopObserver();
