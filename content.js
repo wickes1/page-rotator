@@ -87,8 +87,11 @@
     });
   }
 
+  // Returns the document's scroll offset for the caller to hand to the new
+  // scroller. It cannot be assigned here: until the rot* class gives the stage
+  // a size, #pr-scroll has nothing to scroll and drops the value.
   function buildWrapper() {
-    if (document.getElementById(STAGE_ID)) return; // idempotent
+    if (document.getElementById(STAGE_ID)) return null; // idempotent
     // Preserve scroll position: the document was the scroller until now.
     const prevScroll =
       window.scrollY || document.documentElement.scrollTop || document.body.scrollTop || 0;
@@ -108,19 +111,20 @@
     }
     stage.appendChild(scroll);
     document.body.appendChild(stage);
-    scroll.scrollTop = prevScroll; // transfer scroll to the new scroller
+    return prevScroll;
   }
 
+  // Returns the scroller's offset for the caller to restore on the document.
+  // Must run while the rot* class is still on <html>: without it the stage
+  // collapses and scrollTop reads 0.
   function teardownWrapper() {
     const stage = document.getElementById(STAGE_ID);
     const scroll = document.getElementById(SCROLL_ID);
-    if (!stage || !scroll) return;
+    if (!stage || !scroll) return null;
     const prevScroll = scroll.scrollTop || 0;
     while (scroll.firstChild) document.body.appendChild(scroll.firstChild);
     stage.remove();
-    // Restore scroll to the document, now the scroller again.
-    document.documentElement.scrollTop = prevScroll;
-    document.body.scrollTop = prevScroll;
+    return prevScroll;
   }
 
   // Non-rendered / framework-root tags we must NOT re-parent. Moving a <script>
@@ -252,14 +256,21 @@
       // rot* class on <html> + background:#000 (set at document_start) already
       // hides the un-rotated content during parsing.
       if (!document.getElementById(STAGE_ID)) await domParsed();
-      buildWrapper();
+      const prevScroll = buildWrapper();
       applyClasses(state.angle);
+      // Transfer scroll to the new scroller, now that it has a size.
+      if (prevScroll) document.getElementById(SCROLL_ID).scrollTop = prevScroll;
       neutralizeFixedSticky();
       startObserver();
     } else {
-      applyClasses(0);
       stopObserver();
-      teardownWrapper();
+      const prevScroll = teardownWrapper();
+      applyClasses(0);
+      if (prevScroll !== null) {
+        // Restore scroll to the document, now the scroller again.
+        document.documentElement.scrollTop = prevScroll;
+        document.body.scrollTop = prevScroll;
+      }
     }
   }
 

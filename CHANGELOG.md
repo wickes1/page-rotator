@@ -7,6 +7,8 @@ versions follow [Semantic Versioning](https://semver.org/).
 
 ### Fixed
 
+- Your scroll position is kept when you rotate and when you turn rotation off;
+  both used to jump back to the top of the page.
 - Rotation now repairs itself when the site rewrites the `<html>` class list or
   swaps the page body during in-site navigation, instead of leaving a black,
   unscrollable page until the next window resize.
