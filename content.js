@@ -407,7 +407,11 @@
         } else if (msg.type === "set") {
           const angle = VALID.includes(msg.angle) ? msg.angle : 0;
           await setState({ enabled: angle !== 0, angle });
-        } else if (msg.type !== "get") {
+        } else if (msg.type === "get") {
+          // A copy injected a moment ago may not have read storage yet; do not
+          // report the default "off" for a tab that is about to rotate.
+          await stateLoaded;
+        } else {
           sendResponse({ ok: false });
           return;
         }
@@ -420,8 +424,11 @@
   });
 
   // ---- boot: read persisted state and apply (serialized) ----
+  const stateLoaded = readState().then((s) => {
+    state = s;
+  });
   run(async () => {
-    state = await readState();
+    await stateLoaded;
     // Paint the rotation class on <html> NOW (document_start), before the
     // deferred parse-wait in render(). The html.rotXX { background:#000 } rule
     // hides the still-un-rotated content while the parser runs, killing the

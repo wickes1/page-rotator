@@ -4,7 +4,6 @@
 (() => {
   "use strict";
 
-  const VALID = [0, 90, 180, 270];
   const buttons = Array.from(document.querySelectorAll(".btn"));
   const originEl = document.getElementById("origin");
 
@@ -27,37 +26,48 @@
     });
   }
 
-  async function readStateFromStorage() {
-    if (!origin) return { enabled: false, angle: 0 };
-    const obj = await chrome.storage.local.get(origin);
-    const s = obj[origin];
-    return s && typeof s.angle === "number"
-      ? { enabled: !!s.enabled, angle: VALID.includes(s.angle) ? s.angle : 0 }
-      : { enabled: false, angle: 0 };
-  }
-
+  // Reach the tab's content script. A tab opened before install, or one whose
+  // content script was orphaned by an extension update, has no receiver. The
+  // click that opened this popup granted activeTab, so inject content.css +
+  // content.js and retry (the same path the shortcut takes in background.js).
   async function askContentScript(message) {
     if (!activeTab || !activeTab.id) return null;
+    const tabId = activeTab.id;
     try {
-      return await chrome.tabs.sendMessage(activeTab.id, message);
+      return await chrome.tabs.sendMessage(tabId, message);
     } catch {
-      return null;
+      try {
+        await chrome.scripting.insertCSS({ target: { tabId }, files: ["content.css"] });
+      } catch { /* CSS may already be present */ }
+      try {
+        await chrome.scripting.executeScript({ target: { tabId }, files: ["content.js"] });
+      } catch {
+        return null; // restricted page (chrome://, store, etc.)
+      }
+      try {
+        return await chrome.tabs.sendMessage(tabId, message);
+      } catch {
+        return null;
+      }
     }
   }
 
   async function setAngle(angle) {
-    if (!origin) return;
-    // Prefer the content script (it persists + applies atomically).
+    // The content script persists + applies atomically. Paint only what it
+    // reports back: a lit button must mean the page really is rotated.
     const res = await askContentScript({ type: "set", angle });
-    if (res && res.state) {
-      paint(res.state);
-      return;
-    }
-    // Fallback: write storage directly (content.js storage.onChanged picks it up
-    // if/when it loads; restricted pages simply won't rotate).
-    const next = { enabled: angle !== 0, angle: angle !== 0 ? angle : 0 };
-    await chrome.storage.local.set({ [origin]: next });
-    paint(next);
+    if (res && res.state) paint(res.state);
+  }
+
+  // No content script can run here (restricted page, or activeTab grant
+  // lapsed). Disable the controls and say so instead of offering buttons that
+  // do nothing.
+  function showUnsupported() {
+    originEl.textContent = "unsupported page";
+    originEl.title = "";
+    buttons.forEach((b) => {
+      b.disabled = true;
+    });
   }
 
   async function init() {
@@ -65,23 +75,19 @@
     activeTab = tab;
     origin = tab ? originOf(tab.url) : null;
 
-    if (origin) {
-      originEl.textContent = origin.replace(/^https?:\/\//, "");
-      originEl.title = origin;
-    } else {
-      // No reachable origin (restricted page, or activeTab grant lapsed).
-      // Disable the controls and make the unsupported state explicit instead of
-      // silently early-returning from setAngle on every click.
-      originEl.textContent = "unsupported page";
-      buttons.forEach((b) => {
-        b.disabled = true;
-      });
+    if (!origin) {
+      showUnsupported();
       return;
     }
+    originEl.textContent = origin.replace(/^https?:\/\//, "");
+    originEl.title = origin;
 
-    // Prefer live state from the content script; fall back to storage.
     const res = await askContentScript({ type: "get" });
-    paint(res && res.state ? res.state : await readStateFromStorage());
+    if (!res || !res.state) {
+      showUnsupported();
+      return;
+    }
+    paint(res.state);
 
     buttons.forEach((b) => {
       b.addEventListener("click", () => setAngle(Number(b.dataset.angle)));

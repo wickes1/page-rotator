@@ -7,6 +7,9 @@ versions follow [Semantic Versioning](https://semver.org/).
 
 ### Fixed
 
+- The popup now works on tabs that were already open when the extension was
+  installed or updated: it rotates them, and can turn rotation off again. A
+  button only lights up when the page has actually rotated.
 - Images the site sizes itself (logos, avatars, icons) keep that size while
   rotated instead of growing to their full natural size.
 - A site's top-level header, navigation bar and footer span the rotated frame
