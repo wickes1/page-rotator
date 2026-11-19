@@ -7,6 +7,9 @@ versions follow [Semantic Versioning](https://semver.org/).
 
 ### Fixed
 
+- Rotation now repairs itself when the site rewrites the `<html>` class list or
+  swaps the page body during in-site navigation, instead of leaving a black,
+  unscrollable page until the next window resize.
 - Opening an SVG or XML file directly no longer leaves the popup waiting on a
   page that can never rotate; such documents are reported as unsupported.
 

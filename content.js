@@ -29,6 +29,14 @@
   // Current in-page state mirror (kept in sync with storage).
   let state = { enabled: false, angle: 0 };
   let observer = null;
+  let rootObserver = null;
+  let observedBody = null;
+
+  // After an extension update or reload this copy is orphaned: its chrome.*
+  // calls throw, and a fresh copy is injected next to it. Its DOM listeners
+  // and observers keep firing, so they must stand down or they re-apply a
+  // rotation the new copy just removed.
+  const orphaned = () => !chrome.runtime?.id;
 
   // ---- storage helpers (per-origin) ----
   function readState() {
@@ -125,11 +133,21 @@
 
   // ---- SPA guard: relocate stray top-level nodes back into the scroller ----
   function startObserver() {
+    // A swapped-in <body> needs a fresh observer; the old one watches a
+    // detached node.
+    if (observer && observedBody !== document.body) stopObserver();
     if (observer) return;
+    observedBody = document.body;
     observer = new MutationObserver((mutations) => {
+      if (orphaned()) return stopObserver();
       const stage = document.getElementById(STAGE_ID);
       const scroll = document.getElementById(SCROLL_ID);
-      if (!stage || !scroll) return;
+      if (!stage || !scroll) {
+        // The page replaced <body>'s contents (innerHTML-style navigation) and
+        // the stage went with them. Wrap the new contents.
+        run(render);
+        return;
+      }
       let moved = false;
       for (const m of mutations) {
         for (const node of m.addedNodes) {
@@ -153,12 +171,31 @@
       }
     });
     observer.observe(document.body, { childList: true });
+
+    // The page can also undo the rotation from <html>: assigning className
+    // drops the rot* class, and a Turbo-style navigation swaps in a whole new
+    // <body>, leaving a black, unscrollable page. Re-render on either. Our own
+    // class write lands here too and is a no-op, so this cannot loop.
+    rootObserver = new MutationObserver(() => {
+      if (orphaned()) return stopObserver();
+      const html = document.documentElement;
+      if (document.body !== observedBody || !html.classList.contains(ANGLE_CLASS[state.angle])) {
+        run(render);
+      }
+    });
+    rootObserver.observe(document.documentElement, {
+      attributes: true,
+      attributeFilter: ["class"],
+      childList: true
+    });
   }
 
   function stopObserver() {
     if (observer) {
       observer.disconnect();
+      rootObserver.disconnect();
       observer = null;
+      rootObserver = null;
     }
   }
 
@@ -277,6 +314,7 @@
   // change clientWidth/clientHeight) and re-add the class in case the site
   // stripped it. This is now load-bearing, not a no-op.
   function reassert() {
+    if (orphaned()) return;
     if (state.enabled && state.angle !== 0) {
       applyClasses(state.angle);
     }
@@ -284,17 +322,14 @@
   window.addEventListener("fullscreenchange", reassert);
   window.addEventListener("resize", reassert);
 
-  // ---- SPA navigation via history API ----
-  for (const m of ["pushState", "replaceState"]) {
-    const orig = history[m];
-    history[m] = function (...args) {
-      const r = orig.apply(this, args);
-      // Re-assert after the route swap settles (serialized with other mutations).
-      run(render);
-      return r;
-    };
-  }
-  window.addEventListener("popstate", () => run(render));
+  // ---- SPA navigation ----
+  // Only popstate is visible from here: pushState/replaceState calls made by
+  // the page run in its own JS world, so they cannot be patched from a content
+  // script. The observers in startObserver() catch what those navigations do
+  // to the DOM instead.
+  window.addEventListener("popstate", () => {
+    if (!orphaned()) run(render);
+  });
 
   // ---- cross-tab / popup sync ----
   chrome.storage.onChanged.addListener((changes, area) => {
