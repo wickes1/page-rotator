@@ -24,10 +24,11 @@ The extension injects a fixed, full-viewport frame (`#pr-stage`) sized to the
 **swapped** viewport and rotates it about its top-left corner, then translates
 it back into the viewport. Page content lives inside an un-rotated child
 (`#pr-scroll`) that the browser scrolls natively — so scrolling stays normal
-while only the visual frame turns. The frame fills the viewport exactly; content
-is centered inside it, so a comic narrower than the swapped width (the screen's
-height) sits in the middle with a black bar on each side rather than against one
-edge.
+while only the visual frame turns. The frame fills the viewport exactly. The
+page lays out inside it as it would in a window that wide, and a block or image
+narrower than the frame is centered, so a comic narrower than the swapped width
+(the screen's height) sits in the middle with a black bar on each side rather
+than against one edge.
 
 Dimensions are driven by CSS custom properties (`--pr-w` / `--pr-h`) that
 content.js sets from `documentElement.clientWidth`/`clientHeight` on

@@ -39,12 +39,12 @@ html.rot270 > body {
   height: 100%;
   box-sizing: border-box;
   background: #000;
-  /* Center content horizontally so a comic narrower than the swapped stage
-     width sits in the middle instead of hugging one edge (which renders as a
-     black bar on the opposite physical edge after rotation). */
-  display: flex;
-  flex-direction: column;
-  align-items: center;
+  /* Plain block flow, the same as <body>: the site lays out at the frame's
+     width exactly as it would in a window that wide. Centering a flex column
+     instead shrink-wraps every top-level block to its content, so whatever
+     the site sized against its container (a 60% column, width:100% comic
+     panels, a grid of cards) is resized, and inline content stacks. */
+  display: block;
   /* Scroll lives HERE, never on the rotated #pr-stage.
      A transformed element's own scrollbar scrolls the un-rotated overflow. */
   overflow-x: hidden;
@@ -67,23 +67,19 @@ html.rot270 > body {
   height: auto;
 }
 
-/* align-items:center above shrink-wraps every top-level block to its content,
-   which is what centers a narrow comic but also squeezes a full-width site
-   header or footer into a short centered bar. Those are never the comic, so let
-   them span the frame again. Zero specificity, and it only bites when the site
-   left the element's width and side margins alone. */
-:where(#pr-scroll) > :where(header, nav, footer) {
-  align-self: stretch;
+/* Center what is narrower than the frame, so a comic sits between two black
+   bars instead of against one edge (after rotation, a bar on one physical
+   side). Auto side margins move a top-level block only when its own width,
+   max-width or table sizing leaves room; a block that fills the frame is
+   untouched, so no width changes. Blockquote and figure keep the browser's
+   own side indent. A top-level image or video is inline by default, which
+   side margins cannot move, so it becomes a block. Zero specificity: any
+   margin or display the site sets wins. */
+:where(#pr-scroll) > :where(:not(blockquote, figure)) {
+  margin-inline: auto;
 }
-
-/* #pr-scroll is a column flexbox (for the align-items:center centering above).
-   Flex children default to flex-shrink:1, so a long comic gets COMPRESSED to the
-   container height instead of overflowing — which silently kills vertical scroll
-   (the whole point of a reader). Pin every child to its natural size so the
-   content overflows and #pr-scroll scrolls. Verified in a real Chrome: without
-   this, scrollHeight collapses to clientHeight. */
-#pr-scroll > * {
-  flex-shrink: 0;
+:where(#pr-scroll) > :where(img, picture, video, canvas, svg) {
+  display: block;
 }
 
 /* Hide the scroller's scrollbar — after rotation it renders on an

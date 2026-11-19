@@ -32,8 +32,13 @@ versions follow [Semantic Versioning](https://semver.org/).
   button only lights up when the page has actually rotated.
 - Images the site sizes itself (logos, avatars, icons) keep that size while
   rotated instead of growing to their full natural size.
-- A site's top-level header, navigation bar and footer span the rotated frame
-  again instead of shrinking to a short centered bar.
+- A rotated page keeps the site's own layout: it is laid out at the frame's
+  width exactly as in a window that wide. Top-level blocks used to shrink to
+  their content, so a full-width header became a short centered bar, a 60%
+  column shrank to a few words' width, comic panels set to the column's width
+  showed smaller than the site makes them, a grid of cards fell to one column,
+  and links on one line stacked. Blocks and images narrower than the frame are
+  still centered between the black bars.
 - Modal dialogs (`dialog.showModal()`) and elements put into fullscreen (a
   video, a reader's own fullscreen mode) turn with the page instead of showing
   sideways on top of it. At 90° and 270° a fullscreen element is scaled down to
