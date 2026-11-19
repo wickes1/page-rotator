@@ -33,7 +33,7 @@ versions follow [Semantic Versioning](https://semver.org/).
 - Images the site sizes itself (logos, avatars, icons) keep that size while
   rotated instead of growing to their full natural size.
 - A site's top-level header, navigation bar and footer span the rotated frame
-  again instead of shrinking to a short centred bar.
+  again instead of shrinking to a short centered bar.
 - Modal dialogs (`dialog.showModal()`) and elements put into fullscreen (a
   video, a reader's own fullscreen mode) turn with the page instead of showing
   sideways on top of it. At 90° and 270° a fullscreen element is scaled down to

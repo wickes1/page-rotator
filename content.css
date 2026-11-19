@@ -60,15 +60,16 @@ html.rot270 > body {
    silently truncate the right edge of every panel.
    :where() keeps this at zero specificity: it is a default for images the site
    leaves unsized, and any size the site does set (a 32px-high logo, an avatar)
-   wins. With the ID's specificity, height:auto blew those up to natural size. */
+   wins. With the ID's specificity, height:auto would blow those up to their
+   natural size. */
 :where(#pr-scroll img) {
   max-width: 100%;
   height: auto;
 }
 
 /* align-items:center above shrink-wraps every top-level block to its content,
-   which is what centres a narrow comic but also squeezes a full-width site
-   header or footer into a short centred bar. Those are never the comic, so let
+   which is what centers a narrow comic but also squeezes a full-width site
+   header or footer into a short centered bar. Those are never the comic, so let
    them span the frame again. Zero specificity, and it only bites when the site
    left the element's width and side margins alone. */
 :where(#pr-scroll) > :where(header, nav, footer) {
@@ -149,9 +150,9 @@ html.rot180 #pr-stage {
    the browser's top layer, where the stage's transform does not reach,
    so it would sit sideways relative to the rotated page. Turn it by the
    same angle. `rotate`, not `transform`, so a site's own transform
-   (centring, open animation) still composes with it. The browser
-   centres a modal dialog in the viewport, and a turn about its own
-   centre keeps it there.
+   (centering, open animation) still composes with it. The browser
+   centers a modal dialog in the viewport, and a turn about its own
+   center keeps it there.
    ---------------------------------------------------------------- */
 html.rot90  dialog:modal { rotate: 90deg; }
 html.rot180 dialog:modal { rotate: 180deg; }
@@ -160,7 +161,7 @@ html.rot270 dialog:modal { rotate: 270deg; }
 /* The browser caps a modal dialog at the viewport minus a margin. After a
    quarter turn its height lies along the viewport's width, so that is its
    cap. Its width is capped by the shorter side: wider than the viewport, the
-   browser's centring gives up and the turn would no longer be about the
+   browser's centering gives up and the turn would no longer be about the
    middle of the screen. */
 html.rot90  dialog:modal,
 html.rot270 dialog:modal {
