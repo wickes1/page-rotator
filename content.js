@@ -8,9 +8,10 @@
   "use strict";
 
   // Re-injection guard. content.js can arrive twice: once declaratively
-  // (manifest content_scripts) and once imperatively (background sendOrInject
-  // fallback). A second copy must no-op, or it registers duplicate onMessage /
-  // storage.onChanged / history listeners and double-builds the wrapper.
+  // (manifest content_scripts) and once imperatively (the inject-then-retry
+  // fallback in background.js and popup.js). A second copy must no-op, or it
+  // registers duplicate onMessage / storage.onChanged / popstate listeners and
+  // double-builds the wrapper.
   if (window.__pageRotatorLoaded) return;
   window.__pageRotatorLoaded = true;
 
@@ -285,7 +286,9 @@
     for (const el of els) {
       const pos = getComputedStyle(el).position;
       if (pos !== "fixed" && pos !== "sticky") continue;
-      if (!el.checkVisibility({ checkOpacity: true, checkVisibilityCSS: true })) continue;
+      // (Chromium before 105 has no checkVisibility; there everything counts
+      // as visible rather than the whole pass throwing.)
+      if (el.checkVisibility && !el.checkVisibility({ checkOpacity: true, checkVisibilityCSS: true })) continue;
       el.classList.add("pr-neutralized");
     }
   }
@@ -308,8 +311,8 @@
         // Keys go to the focused element, and <body> no longer scrolls. Take
         // focus only if nothing else has it (never out of a text field), and
         // without the scroll-into-view that focus() does by default.
-        const active = document.activeElement;
-        if (!active || active === document.body) {
+        const focused = document.activeElement;
+        if (!focused || focused === document.body) {
           document.getElementById(SCROLL_ID).focus({ preventScroll: true });
         }
       }
