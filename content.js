@@ -166,7 +166,6 @@
         run(render);
         return;
       }
-      let moved = false;
       for (const m of mutations) {
         for (const node of m.addedNodes) {
           // Only relocate rendered element nodes. Skip text/comment nodes and
@@ -174,18 +173,15 @@
           if (node.nodeType !== 1) continue;
           if (SKIP_RELOCATE_TAGS.has(node.tagName)) continue;
           // A new direct child of <body> that is NOT our stage = stray content.
+          // That includes position:fixed overlays (lightbox, login modal): left
+          // on <body> they sit under the opaque stage and cannot be seen.
+          // Inside it they stay fixed, which the stage's transform re-roots to
+          // the rotated frame, so they cover the page the way they were meant
+          // to. They are not flattened; see neutralizeFixedSticky().
           if (node.parentNode === document.body && node !== stage) {
-            // Don't drag page-level fixed overlays (portals) into the rotated
-            // frame; they're meant to pin to the real viewport.
-            if (getComputedStyle(node).position === "fixed") continue;
             move(scroll, node);
-            moved = true;
           }
         }
-      }
-      if (moved) {
-        // Newly relocated subtrees may carry their own fixed/sticky chrome.
-        neutralizeFixedSticky();
       }
     });
     observer.observe(document.body, { childList: true });
@@ -246,18 +242,23 @@
     }
   }
 
-  // ---- neutralize stylesheet/class-defined fixed & sticky chrome ----
-  // Attribute selectors in content.css only catch INLINE position; anything set
-  // via a class needs the computed value, which only JS can read.
+  // ---- neutralize the page's own fixed & sticky chrome ----
+  // Flattens what is on screen at the moment the page is wrapped: headers,
+  // toolbars, anything that would otherwise pin to an edge of the rotated
+  // frame and cover the comic. Needs the computed value, so it has to be JS.
+  // Runs once per wrap on purpose: a fixed element that is hidden now, or that
+  // shows up later, is an overlay being opened (modal, lightbox, consent bar),
+  // and flattening it would drop it into the page flow as a static block
+  // instead of over the page.
   function neutralizeFixedSticky() {
     const scroll = document.getElementById(SCROLL_ID);
     if (!scroll) return;
     const els = scroll.querySelectorAll("*");
     for (const el of els) {
       const pos = getComputedStyle(el).position;
-      if (pos === "fixed" || pos === "sticky") {
-        el.classList.add("pr-neutralized");
-      }
+      if (pos !== "fixed" && pos !== "sticky") continue;
+      if (!el.checkVisibility({ checkOpacity: true, checkVisibilityCSS: true })) continue;
+      el.classList.add("pr-neutralized");
     }
   }
 
@@ -274,7 +275,7 @@
       applyClasses(state.angle);
       // Transfer scroll to the new scroller, now that it has a size.
       if (prevScroll) document.getElementById(SCROLL_ID).scrollTop = prevScroll;
-      neutralizeFixedSticky();
+      if (prevScroll !== null) neutralizeFixedSticky();
       startObserver();
     } else {
       stopObserver();

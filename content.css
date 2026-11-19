@@ -118,28 +118,13 @@ html.rot180 #pr-stage {
 /* ----------------------------------------------------------------
    Neutralize the page's own fixed/sticky chrome WHILE rotated.
    position:fixed/sticky descendants of a transformed ancestor re-root
-   to #pr-stage and would otherwise pin to a corner of the rotated frame
-   (sideways headers, cookie bars, chat widgets). Force them to flow
-   inline so they rotate as ordinary content.
+   to #pr-stage and would otherwise pin to an edge of the rotated frame
+   (sideways headers, toolbars). content.js tags the ones that are on
+   screen when the page is wrapped with this class, so they flow inline
+   and scroll away with the comic. It has to be a JS-applied class: CSS
+   cannot tell a visible header from a closed modal, and a modal has to
+   stay fixed to open over the page.
    ---------------------------------------------------------------- */
-html.rot90  #pr-scroll [style*="position: fixed"],
-html.rot180 #pr-scroll [style*="position: fixed"],
-html.rot270 #pr-scroll [style*="position: fixed"],
-html.rot90  #pr-scroll [style*="position:fixed"],
-html.rot180 #pr-scroll [style*="position:fixed"],
-html.rot270 #pr-scroll [style*="position:fixed"],
-html.rot90  #pr-scroll [style*="position: sticky"],
-html.rot180 #pr-scroll [style*="position: sticky"],
-html.rot270 #pr-scroll [style*="position: sticky"],
-html.rot90  #pr-scroll [style*="position:sticky"],
-html.rot180 #pr-scroll [style*="position:sticky"],
-html.rot270 #pr-scroll [style*="position:sticky"] {
-  position: static !important;
-}
-
-/* Stylesheet/class-applied fixed/sticky cannot be matched by attribute
-   selectors. content.js walks #pr-scroll, reads getComputedStyle().position,
-   and tags any fixed/sticky element with this class. */
 #pr-scroll .pr-neutralized {
   position: static !important;
 }

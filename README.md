@@ -108,11 +108,13 @@ page still *thinks* it's in its original (portrait) viewport, so responsive text
 sites won't re-lay-out to the new shape; you'd just get sideways desktop text.
 
 This is **fine for image-based comics** (and any fixed-width image content),
-which is exactly what this is built for. `position: fixed`/`sticky` chrome
-(headers, cookie bars, chat widgets) is neutralized automatically whether it's
-set inline *or* via a stylesheet/class — content.js reads each element's
-computed position while rotated and flattens fixed/sticky ones to `static` so
-they scroll with the comic instead of pinning to a corner of the rotated frame.
+which is exactly what this is built for. `position: fixed`/`sticky` chrome that
+is on screen when you rotate (headers, toolbars) is neutralized automatically,
+whether it's set inline *or* via a stylesheet/class — content.js reads each
+element's computed position and flattens those to `static` so they scroll with
+the comic instead of pinning to an edge of the rotated frame. Fixed elements
+that appear afterwards (a lightbox, a login modal, a consent bar) are left
+alone, so they open over the rotated page.
 
 ## How it compares
 
