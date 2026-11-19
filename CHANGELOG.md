@@ -7,6 +7,11 @@ versions follow [Semantic Versioning](https://semver.org/).
 
 ### Changed
 
+- The popup shows the toggle shortcut that is actually bound (it differs per
+  OS and can be rebound) instead of a fixed "Option+Shift+R".
+- The extension description says "laptop" rather than "MacBook"; the README
+  lists the Windows/Linux shortcuts and describes the black bars beside a comic
+  narrower than the screen.
 - Stored data is now exactly: one entry per site that is rotated right now
   (origin + angle), and the last angle used on any site. Turning rotation off
   deletes the site's entry instead of keeping an "off" record for every site

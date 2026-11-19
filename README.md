@@ -1,20 +1,21 @@
 # Page Rotator
 
 A Chrome/Brave MV3 extension that rotates the whole page 90°, 180°, or 270° so a
-vertical webcomic fills a **physically turned** MacBook screen. Rotation state is
-remembered per site (`origin`) and survives page reloads and native fullscreen.
+vertical webcomic runs the full length of a **physically turned** laptop screen.
+Rotation state is remembered per site (`origin`) and survives page reloads and
+native fullscreen.
 
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
 [![Chrome Web Store](https://img.shields.io/chrome-web-store/v/hkoiffknlhnokmpnoocemamlciepneag?label=Chrome%20Web%20Store)](https://chromewebstore.google.com/detail/page-rotator/hkoiffknlhnokmpnoocemamlciepneag)
 
 **[Install from the Chrome Web Store →](https://chromewebstore.google.com/detail/page-rotator/hkoiffknlhnokmpnoocemamlciepneag)**
 
-![Before and after — the same webcomic, finally using the whole screen](store/screenshot-1-compare.png)
+![Before and after — the same webcomic, finally using the full length of the screen](store/screenshot-1-compare.png)
 
 ## Why
 
 Reading a long vertical comic on a laptop wastes most of the screen. Turn the
-extension on, enter fullscreen, and physically rotate the MacBook 90° — the comic
+extension on, enter fullscreen, and physically rotate the laptop 90° — the comic
 now runs down the full height of the (now-tall) physical screen.
 
 ## How it works (geometry)
@@ -23,8 +24,10 @@ The extension injects a fixed, full-viewport frame (`#pr-stage`) sized to the
 **swapped** viewport and rotates it about its top-left corner, then translates
 it back into the viewport. Page content lives inside an un-rotated child
 (`#pr-scroll`) that the browser scrolls natively — so scrolling stays normal
-while only the visual frame turns, and content is centered so a comic narrower
-than the swapped width sits in the middle rather than against one edge.
+while only the visual frame turns. The frame fills the viewport exactly; content
+is centered inside it, so a comic narrower than the swapped width (the screen's
+height) sits in the middle with a black bar on each side rather than against one
+edge.
 
 Dimensions are driven by CSS custom properties (`--pr-w` / `--pr-h`) that
 content.js sets from `documentElement.clientWidth`/`clientHeight` on
@@ -68,8 +71,9 @@ is no per-OS difference.
 
 ## Set or change the keyboard shortcut
 
-Default toggle shortcut: **Option (⌥) + Shift + R**. This is deliberately *not*
-`Cmd + Shift + R` (that's hard-reload).
+Default toggle shortcut: **Option (⌥) + Shift + R** on macOS, **Alt + Shift + R**
+on Windows and Linux. This is deliberately *not* `Cmd`/`Ctrl + Shift + R` (that's
+hard-reload). The popup shows whichever shortcut is currently bound.
 
 To view or rebind it:
 
@@ -83,23 +87,25 @@ key (it appears as `MacCtrl` internally); `⌥`/`Option` shows as `Alt`.
 ## Usage — reading workflow
 
 1. Open the comic.
-2. **Toggle rotation:** press **⌥ + Shift + R**, or click the toolbar button and
-   choose **90°** (or **270°**). The page rotates in place.
-3. **Go fullscreen:** press **Ctrl + Cmd + F** (`⌃⌘F`). The rotation re-fits the
-   new, larger viewport automatically.
-4. **Physically turn the MacBook 90°** so the screen is now tall:
+2. **Toggle rotation:** press **⌥ + Shift + R** (macOS) or **Alt + Shift + R**
+   (Windows/Linux), or click the toolbar button and choose **90°** (or **270°**).
+   The page rotates in place. The shortcut re-applies the angle you used last
+   (90° the first time).
+3. **Go fullscreen:** press **Ctrl + Cmd + F** (`⌃⌘F`) on macOS or **F11** on
+   Windows/Linux. The rotation re-fits the new, larger viewport automatically.
+4. **Physically turn the laptop 90°** so the screen is now tall:
    - Choose **90°** if you rotate the laptop **counter-clockwise** (the screen's
      right edge becomes the new top).
    - Choose **270°** if you rotate the laptop **clockwise** (the screen's left
      edge becomes the new top).
-   - Pick whichever matches the direction you physically turn — both fill the
+   - Pick whichever matches the direction you physically turn — both use the
      screen identically; only the reading direction differs. (`rotate(90°)` is a
      clockwise transform of the *content*, so the panel must be physically
-     turned the opposite way to read upright. Confirm on a real comic.)
+     turned the opposite way to read upright.)
 5. Scroll normally with the trackpad. The comic advances down the now-vertical
    physical screen.
-6. To stop: press **⌥ + Shift + R** again (or click **Off**), then exit
-   fullscreen and turn the laptop back.
+6. To stop: press the shortcut again (or click **Off**), then exit fullscreen
+   and turn the laptop back.
 
 ## The one honest limitation
 
@@ -127,7 +133,7 @@ fix exactly those.
 | | **Page Rotator** | **Webpage Rotator** (leader) |
 |---|---|---|
 | Scroll after rotating | Native — the trackpad scrolls as usual | Reviewers ask *"how do I scroll?"* |
-| Fills the screen | Exact viewport, no black bars | Black bars on the sides |
+| Fills the screen | Frame fills the exact viewport; a comic narrower than the screen's height is centered between black bars | Black bars on the sides |
 | Shape after 90° | Swaps to the turned (tall) shape | Stays wide — the top complaint |
 | Remembers per site | Yes, across reloads | Stateless — reload resets to 0° |
 | Survives fullscreen | Re-fits on `⌃⌘F` | Not addressed |
@@ -142,7 +148,7 @@ applies to every rotator in this category, this one included.
 
 ![Before: a vertical webcomic centered in a narrow column on a wide laptop screen](store/screenshot-2-before.png)
 
-**After** — rotate 90°, turn the laptop, and the comic fills the screen:
+**After** — rotate 90°, turn the laptop, and the comic runs the length of the screen:
 
 ![After: the same comic rotated to fill the full height of a turned screen](store/screenshot-3-after.png)
 

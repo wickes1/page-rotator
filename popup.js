@@ -6,6 +6,7 @@
 
   const buttons = Array.from(document.querySelectorAll(".btn"));
   const originEl = document.getElementById("origin");
+  const hintEl = document.getElementById("hint");
 
   // The only schemes a content script can run on (same list as background.js).
   const SUPPORTED = ["http:", "https:", "file:"];
@@ -77,7 +78,27 @@
     });
   }
 
+  // Show the shortcut that is really bound. It differs per OS ("Alt+Shift+R",
+  // or "⌥⇧R" on macOS), the user can rebind it, and Chrome leaves it empty when
+  // another extension already holds the suggested keys.
+  async function renderHint() {
+    const commands = await chrome.commands.getAll();
+    const toggle = commands.find((c) => c.name === "toggle-rotation");
+    if (!toggle || !toggle.shortcut) {
+      hintEl.textContent = "No toggle shortcut set";
+      return;
+    }
+    hintEl.textContent = "Toggle: ";
+    toggle.shortcut.split("+").forEach((key, i) => {
+      if (i > 0) hintEl.append("+");
+      const kbd = document.createElement("kbd");
+      kbd.textContent = key;
+      hintEl.append(kbd);
+    });
+  }
+
   async function init() {
+    renderHint();
     const [tab] = await chrome.tabs.query({ active: true, lastFocusedWindow: true });
     activeTab = tab;
     const origin = tab ? supportedOrigin(tab.url) : null;
