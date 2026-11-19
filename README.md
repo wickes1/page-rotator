@@ -149,13 +149,14 @@ applies to every rotator in this category, this one included.
 ## Permissions & privacy
 
 No data leaves your browser — no analytics, no telemetry, no remote code. The
-only stored state is one setting per site (on/off + angle) in
-`chrome.storage.local`, removed on uninstall.
+only stored state is one entry per site that is currently rotated (its origin +
+angle) and the last angle you used, in `chrome.storage.local`, removed on
+uninstall. Turning a site off deletes its entry; Incognito tabs store nothing.
 
 | Permission | Why |
 |---|---|
 | `activeTab` | Apply rotation to the tab you trigger it on. |
-| `storage` | Remember the per-site rotation, locally. |
+| `storage` | Remember the per-site rotation and the last angle, locally. |
 | `scripting` | Inject the rotation stylesheet/script. |
 | Content script on `<all_urls>` | Present on any page so it can rotate the comic and re-apply your saved rotation on reload. No separate `host_permissions`; reads no page content for anything else. |
 

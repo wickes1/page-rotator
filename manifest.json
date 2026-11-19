@@ -30,7 +30,7 @@
         "default": "Alt+Shift+R",
         "mac": "Alt+Shift+R"
       },
-      "description": "Toggle page rotation (cycles 0 -> 90)"
+      "description": "Toggle page rotation (off / last used angle)"
     }
   },
   "content_scripts": [

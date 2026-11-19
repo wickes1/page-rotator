@@ -1,27 +1,39 @@
 # Privacy Policy — Page Rotator
 
-_Last updated: 2026-06-11_
+_Last updated: 2026-11-18_
 
 Page Rotator does not collect, transmit, or sell any data. No analytics, no
 telemetry, no remote server, no remote code.
 
 ## What it stores
 
-One small setting per site you rotate — whether rotation is on and the angle
-(0 / 90 / 180 / 270) — saved in `chrome.storage.local` on your own machine:
+Two things, saved in `chrome.storage.local` on your own machine:
+
+- One entry for each site where rotation is switched on right now: the site's
+  origin and the angle (90 / 180 / 270). Local `file://` pages share a single
+  entry. Turning rotation off for a site deletes its entry.
+- The last angle you used on any site, so the keyboard shortcut can re-apply
+  it. It names no site.
 
 ```json
-{ "https://example.com": { "enabled": true, "angle": 90 } }
+{ "https://example.com": { "enabled": true, "angle": 90 }, "lastAngle": 90 }
 ```
 
-This never leaves your browser. Uninstalling the extension removes it.
+Nothing is saved from Incognito tabs: rotation there lasts until the tab is
+reloaded or closed.
+
+Version 1.0.0 kept an `"enabled": false` entry for a site after you turned
+rotation off. Those entries stay until you rotate and un-rotate that site
+again, or uninstall.
+
+None of this leaves your browser. Uninstalling the extension removes it.
 
 ## What it accesses
 
 | Permission | Why it's needed |
 |---|---|
 | `activeTab` | Apply rotation to the tab you're viewing when you trigger it. |
-| `storage` | Remember the per-site rotation setting above, locally. |
+| `storage` | Remember the settings above, locally. |
 | `scripting` | Inject the rotation stylesheet/script so the page can rotate. |
 | Runs on every site (content script matches `<all_urls>`) | The rotation script is present on any page so it can rotate the comic you're reading and re-apply your saved rotation on reload. It reads no page content for any other purpose. No separate `host_permissions` is requested. |
 

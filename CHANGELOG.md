@@ -5,6 +5,17 @@ versions follow [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Changed
+
+- Stored data is now exactly: one entry per site that is rotated right now
+  (origin + angle), and the last angle used on any site. Turning rotation off
+  deletes the site's entry instead of keeping an "off" record for every site
+  ever rotated.
+- The keyboard shortcut turns rotation on at the last angle you used (on any
+  site) instead of always 90°.
+- Incognito tabs store nothing: rotation there lasts until the tab is reloaded
+  or closed.
+
 ### Fixed
 
 - The popup now works on tabs that were already open when the extension was

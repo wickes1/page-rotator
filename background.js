@@ -1,9 +1,8 @@
 /* ============================================================
    Page Rotator — background.js  (MV3 service worker)
-   No persistent state. Storage is the single source of truth.
+   No persistent state, and no storage access: content.js reads and writes
+   chrome.storage; this worker only delivers the keyboard command.
    ============================================================ */
-
-const VALID = [0, 90, 180, 270];
 
 function originOf(url) {
   try {
@@ -11,19 +10,6 @@ function originOf(url) {
   } catch {
     return null;
   }
-}
-
-// Read current per-origin state from storage.
-async function getState(origin) {
-  const obj = await chrome.storage.local.get(origin);
-  const s = obj[origin];
-  return s && typeof s.angle === "number"
-    ? { enabled: !!s.enabled, angle: VALID.includes(s.angle) ? s.angle : 0 }
-    : { enabled: false, angle: 0 };
-}
-
-async function setState(origin, next) {
-  await chrome.storage.local.set({ [origin]: next });
 }
 
 // Try messaging the tab; if no receiver, inject content.js + content.css and retry.
@@ -52,13 +38,9 @@ async function toggleActiveTab(tab) {
   const origin = originOf(tab.url);
   if (!origin || origin === "null") return; // unsupported scheme
 
-  const cur = await getState(origin);
-  const next = cur.enabled
-    ? { enabled: false, angle: 0 }
-    : { enabled: true, angle: cur.angle && cur.angle !== 0 ? cur.angle : 90 };
-
-  await setState(origin, next);
-  await sendOrInject(tab.id, { type: "set", angle: next.enabled ? next.angle : 0 });
+  // The content script owns the state and every storage write, so a page that
+  // cannot run it (Web Store, extension pages) never gets a stored setting.
+  await sendOrInject(tab.id, { type: "toggle" });
 }
 
 async function getActiveTab() {

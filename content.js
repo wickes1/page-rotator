@@ -1,7 +1,8 @@
 /* ============================================================
    Page Rotator — content.js  (run_at: document_start)
-   Per-origin state in chrome.storage.local keyed by location.origin:
-     { "<origin>": { enabled: boolean, angle: 0|90|180|270 } }
+   chrome.storage.local holds one entry per origin that is rotated right now,
+   keyed by location.origin, plus the last angle used on any site:
+     { "<origin>": { enabled: true, angle: 90|180|270 }, "lastAngle": 90|180|270 }
    ============================================================ */
 (() => {
   "use strict";
@@ -20,6 +21,7 @@
   if (!(document.documentElement instanceof HTMLHtmlElement)) return;
 
   const ORIGIN = location.origin;
+  const LAST_ANGLE_KEY = "lastAngle";
   const STAGE_ID = "pr-stage";
   const SCROLL_ID = "pr-scroll";
   const ROT_CLASSES = ["rot90", "rot180", "rot270"];
@@ -28,6 +30,9 @@
 
   // Current in-page state mirror (kept in sync with storage).
   let state = { enabled: false, angle: 0 };
+  // What the toggle shortcut turns on. Global, not per site: an "off" site has
+  // no stored entry to remember its own angle in.
+  let lastAngle = 90;
   let observer = null;
   let rootObserver = null;
   let observedBody = null;
@@ -38,11 +43,12 @@
   // rotation the new copy just removed.
   const orphaned = () => !chrome.runtime?.id;
 
-  // ---- storage helpers (per-origin) ----
+  // ---- storage helpers ----
   function readState() {
     return new Promise((resolve) => {
-      chrome.storage.local.get(ORIGIN, (obj) => {
+      chrome.storage.local.get([ORIGIN, LAST_ANGLE_KEY], (obj) => {
         const s = obj && obj[ORIGIN];
+        if (obj && ANGLE_CLASS[obj[LAST_ANGLE_KEY]]) lastAngle = obj[LAST_ANGLE_KEY];
         resolve(
           s && typeof s.angle === "number"
             ? { enabled: !!s.enabled, angle: VALID.includes(s.angle) ? s.angle : 0 }
@@ -52,9 +58,17 @@
     });
   }
 
+  // Turning a site off removes its entry instead of storing an "off" record,
+  // so storage never grows into a list of every site once rotated. Incognito
+  // tabs write nothing at all; their rotation lives in the tab and ends with it.
   function writeState(next) {
+    if (chrome.extension.inIncognitoContext) return Promise.resolve();
     return new Promise((resolve) => {
-      chrome.storage.local.set({ [ORIGIN]: next }, resolve);
+      if (next.enabled) {
+        chrome.storage.local.set({ [ORIGIN]: next, [LAST_ANGLE_KEY]: next.angle }, resolve);
+      } else {
+        chrome.storage.local.remove(ORIGIN, resolve);
+      }
     });
   }
 
@@ -336,6 +350,7 @@
 
   async function commit(next) {
     state = normalize(next);
+    if (state.enabled) lastAngle = state.angle;
     await writeState(state);
     await render();
   }
@@ -346,15 +361,11 @@
   }
 
   function toggle() {
-    // Cycle: off -> 90 -> off. (Other angles set explicitly from popup.)
+    // Cycle: off -> last used angle -> off. (Angles are picked in the popup.)
     // Read `state` inside the queued task so a queued toggle sees the result of
     // the prior queued mutation, not a stale closure value.
     return run(() =>
-      commit(
-        state.enabled
-          ? { enabled: false, angle: 0 }
-          : { enabled: true, angle: state.angle && state.angle !== 0 ? state.angle : 90 }
-      )
+      commit(state.enabled ? { enabled: false, angle: 0 } : { enabled: true, angle: lastAngle })
     );
   }
 
@@ -382,7 +393,11 @@
 
   // ---- cross-tab / popup sync ----
   chrome.storage.onChanged.addListener((changes, area) => {
-    if (area !== "local" || !changes[ORIGIN]) return;
+    if (area !== "local") return;
+    const la = changes[LAST_ANGLE_KEY];
+    if (la && ANGLE_CLASS[la.newValue]) lastAngle = la.newValue;
+    if (!changes[ORIGIN]) return;
+    // No newValue = the entry was removed = another tab turned this site off.
     const nv = changes[ORIGIN].newValue || { enabled: false, angle: 0 };
     const same = nv.enabled === state.enabled && nv.angle === state.angle;
     if (same) return;
