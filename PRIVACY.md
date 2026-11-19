@@ -1,6 +1,6 @@
 # Privacy Policy — Page Rotator
 
-_Last updated: 2026-11-18_
+_Last updated: 2026-11-19_
 
 Page Rotator does not collect, transmit, or sell any data. No analytics, no
 telemetry, no remote server, no remote code.
