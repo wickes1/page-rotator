@@ -74,11 +74,13 @@ html.rot270 > body {
    untouched, so no width changes. Blockquote and figure keep the browser's
    own side indent. A top-level image or video is inline by default, which
    side margins cannot move, so it becomes a block. Zero specificity: any
-   margin or display the site sets wins. */
+   margin or display the site sets wins. Not a hidden one, though: the
+   browser hides [hidden] with its own stylesheet, which any rule here beats,
+   so display:block would show it. */
 :where(#pr-scroll) > :where(:not(blockquote, figure)) {
   margin-inline: auto;
 }
-:where(#pr-scroll) > :where(img, picture, video, canvas, svg) {
+:where(#pr-scroll) > :where(img, picture, video, canvas, svg):where(:not([hidden])) {
   display: block;
 }
 
