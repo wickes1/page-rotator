@@ -491,7 +491,16 @@
           // (it may still be waiting for the page to parse): report a
           // rotation only once it is on screen, and never the default "off"
           // for a tab that is about to rotate. A read that failed fails here.
-          await run(() => stateLoaded);
+          // Bounded: a page whose parsing never ends (a script that never
+          // loads) holds that render back for good, and the popup would sit
+          // blank. Its failure, if any, is the boot task's to log.
+          const settled = run(() => stateLoaded).then(() => true);
+          const late = new Promise((resolve) => setTimeout(resolve, 3000, false));
+          if (!(await Promise.race([settled, late]))) {
+            settled.catch(() => {});
+            sendResponse({ ok: false, error: "the page has not finished loading" });
+            return;
+          }
         } else {
           sendResponse({ ok: false });
           return;
