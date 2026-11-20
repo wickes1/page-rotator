@@ -28,6 +28,8 @@
   const ROT_CLASSES = ["rot90", "rot180", "rot270"];
   const ANGLE_CLASS = { 90: "rot90", 180: "rot180", 270: "rot270" };
   const VALID = [0, 90, 180, 270];
+  const LOG = "[Page Rotator]";
+  const report = (err) => console.error(LOG, err);
 
   // Current in-page state mirror (kept in sync with storage).
   let state = { enabled: false, angle: 0 };
@@ -45,18 +47,16 @@
   const orphaned = () => !chrome.runtime?.id;
 
   // ---- storage helpers ----
-  function readState() {
-    return new Promise((resolve) => {
-      chrome.storage.local.get([ORIGIN, LAST_ANGLE_KEY], (obj) => {
-        const s = obj && obj[ORIGIN];
-        if (obj && ANGLE_CLASS[obj[LAST_ANGLE_KEY]]) lastAngle = obj[LAST_ANGLE_KEY];
-        resolve(
-          s && typeof s.angle === "number"
-            ? { enabled: !!s.enabled, angle: VALID.includes(s.angle) ? s.angle : 0 }
-            : { enabled: false, angle: 0 }
-        );
-      });
-    });
+  // The promise forms reject when storage fails. The callback forms only set
+  // chrome.runtime.lastError: a failed read then looked like "not rotated",
+  // and a failed write like a saved setting that was gone on reload.
+  async function readState() {
+    const obj = await chrome.storage.local.get([ORIGIN, LAST_ANGLE_KEY]);
+    const s = obj[ORIGIN];
+    if (ANGLE_CLASS[obj[LAST_ANGLE_KEY]]) lastAngle = obj[LAST_ANGLE_KEY];
+    return s && typeof s.angle === "number"
+      ? { enabled: !!s.enabled, angle: VALID.includes(s.angle) ? s.angle : 0 }
+      : { enabled: false, angle: 0 };
   }
 
   // Turning a site off removes its entry instead of storing an "off" record,
@@ -64,29 +64,30 @@
   // tabs write nothing at all; their rotation lives in the tab and ends with it.
   function writeState(next) {
     if (chrome.extension.inIncognitoContext) return Promise.resolve();
-    return new Promise((resolve) => {
-      if (next.enabled) {
-        chrome.storage.local.set({ [ORIGIN]: next, [LAST_ANGLE_KEY]: next.angle }, resolve);
-      } else {
-        chrome.storage.local.remove(ORIGIN, resolve);
-      }
-    });
+    return next.enabled
+      ? chrome.storage.local.set({ [ORIGIN]: next, [LAST_ANGLE_KEY]: next.angle })
+      : chrome.storage.local.remove(ORIGIN);
   }
 
   // ---- DOM construction (safe whether or not body exists) ----
   function bodyReady() {
-    return new Promise((resolve) => {
+    return new Promise((resolve, reject) => {
       if (document.body) return resolve();
+      // Parsed and still no <body>: the page removed it. Waiting would hold
+      // up every queued task, and every message after it, for good.
+      const noBody = () => reject(new Error("the page has no <body> to rotate"));
+      if (document.readyState !== "loading") return noBody();
       const t = setInterval(() => {
         if (document.body) {
           clearInterval(t);
           resolve();
         }
       }, 10);
-      // Backstop: DOMContentLoaded guarantees body.
+      // Backstop: the parser has created body by DOMContentLoaded.
       document.addEventListener("DOMContentLoaded", () => {
         clearInterval(t);
-        resolve();
+        if (document.body) resolve();
+        else noBody();
       }, { once: true });
     });
   }
@@ -111,7 +112,10 @@
       try {
         parent.moveBefore(node, null);
         return;
-      } catch { /* fall through */ }
+      } catch (err) {
+        // Leaves a trace for "why did this iframe reload anyway?".
+        console.debug(LOG, "moveBefore failed, appending instead:", node.nodeName, err);
+      }
     }
     parent.appendChild(node);
   }
@@ -189,7 +193,7 @@
       if (!stage || !scroll) {
         // The page replaced <body>'s contents (innerHTML-style navigation) and
         // the stage went with them. Wrap the new contents.
-        run(render);
+        run(render).catch(report);
         return;
       }
       for (const m of mutations) {
@@ -221,7 +225,7 @@
       if (orphaned()) return stopObserver();
       const html = document.documentElement;
       if (document.body !== observedBody || !html.classList.contains(ANGLE_CLASS[state.angle])) {
-        run(render);
+        run(render).catch(report);
       }
     });
     rootObserver.observe(document.documentElement, {
@@ -340,10 +344,14 @@
   // in flight can interleave two runs and split the DOM (teardown moving
   // children back to body while a concurrent build moves them in). Route every
   // mutating path through one promise chain so they run strictly in order.
+  // A failed task must not stall the ones queued after it, so the chain goes
+  // on either way, and the caller gets the failure to report. Handing it to
+  // the next task instead (then(fn, fn)) passed it to code that ignored it.
   let queue = Promise.resolve();
   function run(fn) {
-    queue = queue.then(fn, fn);
-    return queue;
+    const task = queue.then(() => fn());
+    queue = task.catch(() => {});
+    return task;
   }
 
   function normalize(next) {
@@ -356,11 +364,28 @@
     return s;
   }
 
+  // Render `next`. If that throws, render the previous state again before
+  // passing the error on: the page goes back to how it was instead of staying
+  // black and half-wrapped, and `state` never claims a rotation that is not
+  // on screen.
+  async function show(next) {
+    const prev = state;
+    state = next;
+    try {
+      await render();
+    } catch (err) {
+      state = prev;
+      await render().catch((e) => console.error(LOG, "could not put the page back:", e));
+      throw err;
+    }
+  }
+
+  // Save only what rendered. Saved first, a rotation that fails to render
+  // would come back on every reload as a black page that cannot scroll.
   async function commit(next) {
-    state = normalize(next);
+    await show(normalize(next));
     if (state.enabled) lastAngle = state.angle;
     await writeState(state);
-    await render();
   }
 
   // ---- public operations (called by messages) ----
@@ -396,7 +421,7 @@
   // script. The observers in startObserver() catch what those navigations do
   // to the DOM instead.
   window.addEventListener("popstate", () => {
-    if (!orphaned()) run(render);
+    if (!orphaned()) run(render).catch(report);
   });
 
   // ---- cross-tab / popup sync ----
@@ -409,10 +434,7 @@
     const nv = changes[ORIGIN].newValue || { enabled: false, angle: 0 };
     const same = nv.enabled === state.enabled && nv.angle === state.angle;
     if (same) return;
-    run(async () => {
-      state = normalize(nv);
-      await render();
-    });
+    run(() => show(normalize(nv))).catch(report);
   });
 
   // ---- message channel (popup + background) ----
@@ -431,35 +453,39 @@
           const angle = VALID.includes(msg.angle) ? msg.angle : 0;
           await setState({ enabled: angle !== 0, angle });
         } else if (msg.type === "get") {
-          // A copy injected a moment ago may not have read storage yet; do not
-          // report the default "off" for a tab that is about to rotate.
-          await stateLoaded;
+          // Answer after what is already queued, the first render included
+          // (it may still be waiting for the page to parse): report a
+          // rotation only once it is on screen, and never the default "off"
+          // for a tab that is about to rotate. A read that failed fails here.
+          await run(() => stateLoaded);
         } else {
           sendResponse({ ok: false });
           return;
         }
         sendResponse({ ok: true, state });
-      } catch {
-        sendResponse({ ok: false });
+      } catch (err) {
+        // `state` is what the page shows now, so the popup lights the right
+        // button next to the error.
+        console.error(LOG, msg.type, "failed:", err);
+        sendResponse({ ok: false, error: String((err && err.message) || err), state });
       }
     })();
     return true; // async response
   });
 
   // ---- boot: read persisted state and apply (serialized) ----
-  const stateLoaded = readState().then((s) => {
-    state = s;
-  });
+  const stateLoaded = readState();
   run(async () => {
-    await stateLoaded;
+    const saved = await stateLoaded;
     // Paint the rotation class on <html> NOW (document_start), before the
     // deferred parse-wait in render(). The html.rotXX { background:#000 } rule
     // hides the still-un-rotated content while the parser runs, killing the
     // flash-of-un-rotated-page on every persisted reload. render() then builds
-    // the wrapper once the DOM is fully parsed.
-    if (state.enabled && state.angle !== 0) {
-      document.documentElement.classList.add(ANGLE_CLASS[state.angle]);
+    // the wrapper once the DOM is fully parsed. If that fails, show() takes
+    // the class off again, so the page is readable un-rotated, not black.
+    if (saved.enabled && saved.angle !== 0) {
+      document.documentElement.classList.add(ANGLE_CLASS[saved.angle]);
     }
-    await render();
-  });
+    await show(saved);
+  }).catch((err) => console.error(LOG, "could not apply the saved rotation:", err));
 })();

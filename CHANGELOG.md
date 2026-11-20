@@ -66,6 +66,10 @@ versions follow [Semantic Versioning](https://semver.org/).
   unscrollable page until the next window resize.
 - Opening an SVG or XML file directly no longer leaves the popup waiting on a
   page that can never rotate; such documents are reported as unsupported.
+- A rotation that fails to apply puts the page back the way it was and is not
+  saved. It used to be saved anyway, and came back as a black page that could
+  not scroll on every reload. Errors (including a failed save) are logged to
+  the page's console instead of vanishing.
 
 ## [1.0.0] — 2026-06-11
 
