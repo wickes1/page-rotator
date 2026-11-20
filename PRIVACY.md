@@ -37,7 +37,7 @@ None of this leaves your browser. Uninstalling the extension removes it.
 | `activeTab` | Apply rotation to the tab you're viewing when you trigger it. |
 | `storage` | Remember the settings above, locally. |
 | `scripting` | Inject the rotation stylesheet/script so the page can rotate. |
-| Runs on every site (content script matches `<all_urls>`) | The rotation script is present on any page so it can rotate the comic you're reading and re-apply your saved rotation on reload. It reads no page content for any other purpose. No separate `host_permissions` is requested. A second, small script runs in the page's own context while a page is rotated, so the page can still close its own overlays (it hands three DOM calls on to the rotated frame); it reads nothing and sends nothing. |
+| Runs on every site (content script matches `<all_urls>`) | The rotation script is present on any page so it can rotate the comic you're reading and re-apply your saved rotation on reload. It reads no page content for any other purpose. No separate `host_permissions` is requested. A second, small script is loaded into the page's own context. It acts only while the page is rotated, handing three DOM calls on to the rotated frame so the page can still close its own overlays; it reads nothing and sends nothing. |
 
 ## What it does not do
 
