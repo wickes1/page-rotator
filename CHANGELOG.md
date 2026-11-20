@@ -19,7 +19,8 @@ versions follow [Semantic Versioning](https://semver.org/).
 - The keyboard shortcut turns rotation on at the last angle you used (on any
   site) instead of always 90°.
 - Incognito tabs store nothing: rotation there lasts until the tab is reloaded
-  or closed.
+  or closed. They still follow what is saved, so turning a saved site off in
+  an Incognito tab lasts only until that tab reloads.
 
 ### Fixed
 

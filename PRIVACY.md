@@ -20,7 +20,9 @@ Two things, saved in `chrome.storage.local` on your own machine:
 ```
 
 Nothing is saved from Incognito tabs: rotation there lasts until the tab is
-reloaded or closed.
+reloaded or closed. They do read what is saved, so a site you keep rotated
+opens rotated there too, and turning it off in an Incognito tab lasts only
+until that tab reloads.
 
 Version 1.0.0 kept an `"enabled": false` entry for a site after you turned
 rotation off. Those entries stay until you rotate and un-rotate that site
