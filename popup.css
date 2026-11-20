@@ -84,6 +84,13 @@ html, body {
   color: var(--fg);
 }
 
+.msg {
+  margin: 12px 0 0;
+  font-size: 11px;
+  color: #ffb4a8;
+  text-align: center;
+}
+
 .hint {
   margin: 12px 0 0;
   font-size: 11px;

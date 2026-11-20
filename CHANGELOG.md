@@ -27,6 +27,10 @@ versions follow [Semantic Versioning](https://semver.org/).
   extensions' pages, local files without file access — now show "unsupported
   page" with the buttons disabled, and nothing is saved for them. Some of
   these used to light a button and store a setting while the page did nothing.
+  The popup says why where it can, and for a local file how to allow file
+  access.
+- When rotating fails on a page, the popup shows the error and lights the
+  button for what the page really shows. A click used to do nothing at all.
 - The popup now works on tabs that were already open when the extension was
   installed or updated: it rotates them, and can turn rotation off again. A
   button only lights up when the page has actually rotated.
