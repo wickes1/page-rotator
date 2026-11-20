@@ -147,6 +147,9 @@
     while (document.body.firstChild !== stage) {
       move(scroll, document.body.firstChild);
     }
+    // body-shim.js, in the page's world, now answers body.removeChild & co.
+    // for the nodes that just moved.
+    document.dispatchEvent(new Event("pagerotator:wrap"));
     return prevScroll;
   }
 
@@ -160,6 +163,7 @@
     const prevScroll = scroll.scrollTop || 0;
     while (scroll.firstChild) move(document.body, scroll.firstChild);
     stage.remove();
+    document.dispatchEvent(new Event("pagerotator:unwrap"));
     return prevScroll;
   }
 
@@ -199,7 +203,8 @@
           // on <body> they sit under the opaque stage and cannot be seen.
           // Inside it they stay fixed, which the stage's transform re-roots to
           // the rotated frame, so they cover the page the way they were meant
-          // to. They are not flattened; see neutralizeFixedSticky().
+          // to. They are not flattened; see neutralizeFixedSticky(). The page
+          // can still close them with body.removeChild; see body-shim.js.
           if (node.parentNode === document.body && node !== stage) {
             move(scroll, node);
           }

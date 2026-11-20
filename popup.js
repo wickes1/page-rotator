@@ -47,6 +47,7 @@
         await chrome.scripting.insertCSS({ target: { tabId }, files: ["content.css"] });
       } catch { /* CSS may already be present */ }
       try {
+        await chrome.scripting.executeScript({ target: { tabId }, files: ["body-shim.js"], world: "MAIN" });
         await chrome.scripting.executeScript({ target: { tabId }, files: ["content.js"] });
       } catch {
         return null; // restricted page (chrome://, store, etc.)

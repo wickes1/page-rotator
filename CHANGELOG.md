@@ -51,6 +51,9 @@ versions follow [Semantic Versioning](https://semver.org/).
 - Overlays that open after the page is rotated — lightboxes, login modals,
   consent bars — now appear over the rotated page. They used to be hidden
   behind it, or dropped into the page flow as a plain block.
+- Closing a modal or menu that the page put on `<body>` while rotated (a
+  React portal, a lightbox) works. Some used to throw an error instead, which
+  could unmount the whole page and leave the overlay stuck on screen.
 - Content the site positions absolutely (page numbers, next/previous buttons)
   scrolls with the rotated page; below the first screen it used to stay out of
   reach.

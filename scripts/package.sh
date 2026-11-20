@@ -10,6 +10,7 @@ OUT="dist/page-rotator-v${VERSION}.zip"
 FILES=(
   manifest.json
   background.js
+  body-shim.js
   content.js
   content.css
   popup.html

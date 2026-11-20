@@ -51,7 +51,7 @@ visible box.
 ### From source (load unpacked)
 
 1. Download/clone this folder so all files sit together (`manifest.json`,
-   `content.js`, `content.css`, `background.js`, `popup.*`).
+   `content.js`, `content.css`, `body-shim.js`, `background.js`, `popup.*`).
 2. Open the extensions page:
    - **Brave:** `brave://extensions`
    - **Chrome:** `chrome://extensions`
@@ -121,7 +121,11 @@ whether it's set inline *or* via a stylesheet/class — content.js reads each
 element's computed position and flattens those to `static` so they scroll with
 the comic instead of pinning to an edge of the rotated frame. Fixed elements
 that appear afterwards (a lightbox, a login modal, a consent bar) are left
-alone, so they open over the rotated page.
+alone, so they open over the rotated page. They move into the rotated frame
+with the rest of the page, and a small script in the page's own context
+(`body-shim.js`) passes the page's `document.body.removeChild()` /
+`insertBefore()` / `replaceChild()` calls on to the frame, so the page can still
+close them.
 
 ## How it compares
 
@@ -165,6 +169,6 @@ uninstall. Turning a site off deletes its entry; Incognito tabs store nothing.
 | `activeTab` | Apply rotation to the tab you trigger it on. |
 | `storage` | Remember the per-site rotation and the last angle, locally. |
 | `scripting` | Inject the rotation stylesheet/script. |
-| Content script on `<all_urls>` | Present on any page so it can rotate the comic and re-apply your saved rotation on reload. No separate `host_permissions`; reads no page content for anything else. |
+| Content script on `<all_urls>` | Present on any page so it can rotate the comic and re-apply your saved rotation on reload. No separate `host_permissions`; reads no page content for anything else. A second, small script (`body-shim.js`) runs in the page's own context, only so the page can still close its overlays while rotated; it reads nothing. |
 
 Full [Privacy Policy](PRIVACY.md).
