@@ -17,34 +17,42 @@ function isSupported(url) {
   }
 }
 
-// Try messaging the tab; if no receiver, inject content.js + content.css and retry.
+// Try messaging the tab; if no receiver, inject the extension's files and
+// retry. Throws, with the browser's reason, when the page cannot run them.
 async function sendOrInject(tabId, message) {
   try {
     return await chrome.tabs.sendMessage(tabId, message);
   } catch {
-    try {
-      await chrome.scripting.insertCSS({ target: { tabId }, files: ["content.css"] });
-    } catch { /* CSS may already be present */ }
-    try {
-      await chrome.scripting.executeScript({ target: { tabId }, files: ["body-shim.js"], world: "MAIN" });
-      await chrome.scripting.executeScript({ target: { tabId }, files: ["content.js"] });
-    } catch {
-      return null; // restricted page (chrome://, store, etc.)
-    }
-    try {
-      return await chrome.tabs.sendMessage(tabId, message);
-    } catch {
-      return null;
-    }
+    // Nothing is listening yet. Inject below; on a page that cannot take a
+    // script at all (chrome://, the Web Store), that throws the real reason.
   }
+  const target = { tabId };
+  await chrome.scripting.insertCSS({ target, files: ["content.css"] });
+  await chrome.scripting.executeScript({ target, files: ["body-shim.js"], world: "MAIN" });
+  await chrome.scripting.executeScript({ target, files: ["content.js"] });
+  return chrome.tabs.sendMessage(tabId, message);
 }
 
 async function toggleActiveTab(tab) {
-  if (!tab || !tab.id || !isSupported(tab.url)) return;
+  if (!tab || !tab.id) return;
 
   // The content script owns the state and every storage write, so a page that
   // cannot run it (Web Store, extension pages) never gets a stored setting.
-  await sendOrInject(tab.id, { type: "toggle" });
+  let problem = null;
+  if (!isSupported(tab.url)) {
+    problem = "this page cannot be rotated";
+  } else {
+    try {
+      const res = await sendOrInject(tab.id, { type: "toggle" });
+      if (!res || !res.ok) problem = (res && res.error) || "no answer from the page";
+    } catch (err) {
+      problem = err.message;
+    }
+  }
+  // A shortcut has nowhere to show an error, so mark the tab. Opening the
+  // popup there clears the mark and says what went wrong.
+  if (problem) console.warn("[Page Rotator] toggle failed:", problem, tab.url || "");
+  await chrome.action.setBadgeText({ tabId: tab.id, text: problem ? "!" : "" });
 }
 
 async function getActiveTab() {

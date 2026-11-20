@@ -31,6 +31,8 @@ versions follow [Semantic Versioning](https://semver.org/).
   access.
 - When rotating fails on a page, the popup shows the error and lights the
   button for what the page really shows. A click used to do nothing at all.
+  The keyboard shortcut marks the toolbar button with "!" when it cannot
+  rotate a page; opening the popup there says why.
 - The popup now works on tabs that were already open when the extension was
   installed or updated: it rotates them, and can turn rotation off again. A
   button only lights up when the page has actually rotated.
