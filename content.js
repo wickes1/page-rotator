@@ -194,13 +194,17 @@
       repairCount = 0;
     }
     repairCount++;
+    if (repairCount <= REPAIRS_PER_SECOND) {
+      run(render).catch(report);
+      return;
+    }
+    // Every time past the limit, not just the first: rotating again within
+    // the same second starts the fight over, and must end un-rotated too.
     if (repairCount === REPAIRS_PER_SECOND + 1) {
       console.warn(LOG, "the page keeps undoing the rotation; showing it un-rotated");
-      stopObserver();
-      run(() => show({ enabled: false, angle: 0 })).catch(report);
     }
-    if (repairCount > REPAIRS_PER_SECOND) return;
-    run(render).catch(report);
+    stopObserver();
+    run(() => show({ enabled: false, angle: 0 })).catch(report);
   }
 
   function startObserver() {
