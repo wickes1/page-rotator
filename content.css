@@ -39,6 +39,10 @@ html.rot270 > body {
   height: 100%;
   box-sizing: border-box;
   background: #000;
+  /* Holds the site's position:absolute content the way the document does in
+     a window, so it scrolls with the page. Otherwise the transformed stage
+     holds it, and whatever sits below the first screen is out of reach. */
+  position: relative;
   /* Plain block flow, the same as <body>: the site lays out at the frame's
      width exactly as it would in a window that wide. Centering a flex column
      instead shrink-wraps every top-level block to its content, so whatever

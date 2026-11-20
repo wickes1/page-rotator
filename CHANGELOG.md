@@ -51,6 +51,9 @@ versions follow [Semantic Versioning](https://semver.org/).
 - Overlays that open after the page is rotated — lightboxes, login modals,
   consent bars — now appear over the rotated page. They used to be hidden
   behind it, or dropped into the page flow as a plain block.
+- Content the site positions absolutely (page numbers, next/previous buttons)
+  scrolls with the rotated page; below the first screen it used to stay out of
+  reach.
 - Embedded frames (players, comment boxes, ads) no longer reload every time
   rotation is switched on or off, on browsers that support `moveBefore()`.
 - Your scroll position is kept when you rotate and when you turn rotation off;
