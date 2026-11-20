@@ -151,9 +151,6 @@
     while (document.body.firstChild !== stage) {
       move(scroll, document.body.firstChild);
     }
-    // body-shim.js, in the page's world, now answers body.removeChild & co.
-    // for the nodes that just moved.
-    document.dispatchEvent(new Event("pagerotator:wrap"));
     return prevScroll;
   }
 
@@ -339,6 +336,12 @@
       // hides the un-rotated content during parsing.
       if (!document.getElementById(STAGE_ID)) await domParsed();
       const prevScroll = buildWrapper();
+      // body-shim.js, in the page's world, now answers body.removeChild & co.
+      // for the nodes in the scroller. On every render, not only a fresh
+      // build: a <body> can come back already wrapped (a Turbo snapshot
+      // restored on Back, a tab wrapped by the copy an update orphaned), and
+      // that element has not been set up.
+      document.dispatchEvent(new Event("pagerotator:wrap"));
       applyClasses(state.angle);
       // Transfer scroll to the new scroller, now that it has a size.
       if (prevScroll) document.getElementById(SCROLL_ID).scrollTop = prevScroll;

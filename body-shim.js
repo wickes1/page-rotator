@@ -22,23 +22,24 @@
       scroll.parentNode.parentNode === body;
   }
 
-  // Node.prototype is read on every call, so a patch the page makes to these
-  // methods itself still runs.
+  // Every other call goes to the method the element would have used without
+  // this one, looked up on its prototype chain at call time, so a patch the
+  // page makes to these methods itself (on any prototype) still runs.
   const forward = {
     removeChild(child) {
       return lent(this, child)
         ? child.parentNode.removeChild(child)
-        : Node.prototype.removeChild.apply(this, arguments);
+        : Object.getPrototypeOf(this).removeChild.apply(this, arguments);
     },
     insertBefore(node, ref) {
       return lent(this, ref)
         ? ref.parentNode.insertBefore(node, ref)
-        : Node.prototype.insertBefore.apply(this, arguments);
+        : Object.getPrototypeOf(this).insertBefore.apply(this, arguments);
     },
     replaceChild(node, child) {
       return lent(this, child)
         ? child.parentNode.replaceChild(node, child)
-        : Node.prototype.replaceChild.apply(this, arguments);
+        : Object.getPrototypeOf(this).replaceChild.apply(this, arguments);
     }
   };
 
