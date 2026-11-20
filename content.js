@@ -180,6 +180,32 @@
   ]);
 
   // ---- SPA guard: relocate stray top-level nodes back into the scroller ----
+  // A page (or another extension) that undoes the rotation each time it is
+  // applied, restoring its own <html> class or clearing unknown nodes out of
+  // <body>, would turn re-rendering into an endless loop. Every step of it is
+  // a microtask, so the tab would never paint again and freeze. Allow a burst
+  // of repairs, then give up and show the page un-rotated: half undone, it
+  // cannot scroll. The saved setting stays, so a reload or the popup tries
+  // again.
+  const REPAIRS_PER_SECOND = 10;
+  let repairCount = 0;
+  let repairWindow = 0;
+  function repair() {
+    const now = Date.now();
+    if (now - repairWindow > 1000) {
+      repairWindow = now;
+      repairCount = 0;
+    }
+    repairCount++;
+    if (repairCount === REPAIRS_PER_SECOND + 1) {
+      console.warn(LOG, "the page keeps undoing the rotation; showing it un-rotated");
+      stopObserver();
+      run(() => show({ enabled: false, angle: 0 })).catch(report);
+    }
+    if (repairCount > REPAIRS_PER_SECOND) return;
+    run(render).catch(report);
+  }
+
   function startObserver() {
     // A swapped-in <body> needs a fresh observer; the old one watches a
     // detached node.
@@ -193,7 +219,7 @@
       if (!stage || !scroll) {
         // The page replaced <body>'s contents (innerHTML-style navigation) and
         // the stage went with them. Wrap the new contents.
-        run(render).catch(report);
+        repair();
         return;
       }
       for (const m of mutations) {
@@ -220,12 +246,13 @@
     // The page can also undo the rotation from <html>: assigning className
     // drops the rot* class, and a Turbo-style navigation swaps in a whole new
     // <body>, leaving a black, unscrollable page. Re-render on either. Our own
-    // class write lands here too and is a no-op, so this cannot loop.
+    // class write lands here too and is a no-op; a page that strips the class
+    // again every time is what repair() caps.
     rootObserver = new MutationObserver(() => {
       if (orphaned()) return stopObserver();
       const html = document.documentElement;
       if (document.body !== observedBody || !html.classList.contains(ANGLE_CLASS[state.angle])) {
-        run(render).catch(report);
+        repair();
       }
     });
     rootObserver.observe(document.documentElement, {

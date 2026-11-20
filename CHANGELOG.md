@@ -63,7 +63,8 @@ versions follow [Semantic Versioning](https://semver.org/).
   both used to jump back to the top of the page.
 - Rotation now repairs itself when the site rewrites the `<html>` class list or
   swaps the page body during in-site navigation, instead of leaving a black,
-  unscrollable page until the next window resize.
+  unscrollable page until the next window resize. A page that undoes it every
+  time is shown un-rotated after a few tries, rather than freezing the tab.
 - Opening an SVG or XML file directly no longer leaves the popup waiting on a
   page that can never rotate; such documents are reported as unsupported.
 - A rotation that fails to apply puts the page back the way it was and is not
