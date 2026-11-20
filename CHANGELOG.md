@@ -30,8 +30,9 @@ versions follow [Semantic Versioning](https://semver.org/).
 - The popup now works on tabs that were already open when the extension was
   installed or updated: it rotates them, and can turn rotation off again. A
   button only lights up when the page has actually rotated.
-- Images the site sizes itself (logos, avatars, icons) keep that size while
-  rotated instead of growing to their full natural size.
+- Images the site sizes itself, in its CSS or with a `height` attribute
+  (logos, avatars, icons), keep that size while rotated instead of growing to
+  their full natural size.
 - A rotated page keeps the site's own layout: it is laid out at the frame's
   width exactly as in a window that wide. Top-level blocks used to shrink to
   their content, so a full-width header became a short centered bar, a 60%

@@ -61,9 +61,16 @@ html.rot270 > body {
    :where() keeps this at zero specificity: it is a default for images the site
    leaves unsized, and any size the site does set (a 32px-high logo, an avatar)
    wins. With the ID's specificity, height:auto would blow those up to their
-   natural size. */
+   natural size.
+   A size from HTML attributes loses even to zero specificity, so height:auto
+   skips an image sized by its height attribute alone (<img height="32">).
+   With a width attribute as well, height:auto gives the same height through
+   the attributes' aspect ratio, and keeps that ratio when max-width scales
+   the image down. */
 :where(#pr-scroll img) {
   max-width: 100%;
+}
+:where(#pr-scroll img:not([height]:not([width]))) {
   height: auto;
 }
 
