@@ -131,6 +131,20 @@
     });
   }
 
+  // The shortcut marks a tab it failed on with "!" and writes the reason into
+  // the button's tooltip as "Page Rotator — <reason>" (background.js). Show
+  // it here, then clear both. Anything init() learns afterwards replaces it.
+  async function showShortcutFailure(tabId) {
+    const [badge, title] = await Promise.all([
+      chrome.action.getBadgeText({ tabId }),
+      chrome.action.getTitle({ tabId })
+    ]);
+    if (badge !== "!") return;
+    say(title.replace(/^Page Rotator — /, ""));
+    await chrome.action.setBadgeText({ tabId, text: "" });
+    await chrome.action.setTitle({ tabId, title: "Page Rotator" });
+  }
+
   // Resolves true once the buttons can act on this tab.
   async function init() {
     renderHint().catch((err) => console.warn(LOG, "cannot read the shortcut:", err));
@@ -140,8 +154,7 @@
       showUnsupported();
       return false;
     }
-    // The shortcut marks a tab it failed on with "!"; this popup says why.
-    chrome.action.setBadgeText({ tabId: tab.id, text: "" }).catch((err) => console.warn(LOG, err));
+    await showShortcutFailure(tab.id);
 
     // No URL: the browser will not let this extension into the page, and the
     // injection below says why. A URL with another scheme needs no attempt.

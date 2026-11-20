@@ -49,10 +49,16 @@ async function toggleActiveTab(tab) {
       problem = err.message;
     }
   }
-  // A shortcut has nowhere to show an error, so mark the tab. Opening the
-  // popup there clears the mark and says what went wrong.
+  // A shortcut has nowhere to show an error, so mark the tab and put the
+  // reason in the button's tooltip. Opening the popup there shows the reason
+  // and clears both (popup.js reads this title format). Navigating clears
+  // them too.
   if (problem) console.warn("[Page Rotator] toggle failed:", problem, tab.url || "");
   await chrome.action.setBadgeText({ tabId: tab.id, text: problem ? "!" : "" });
+  await chrome.action.setTitle({
+    tabId: tab.id,
+    title: problem ? `Page Rotator — Shortcut failed: ${problem}` : "Page Rotator"
+  });
 }
 
 async function getActiveTab() {
