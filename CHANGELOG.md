@@ -39,7 +39,8 @@ versions follow [Semantic Versioning](https://semver.org/).
   button only lights up when the page has actually rotated.
 - Images the site sizes itself, in its CSS or with a `height` attribute
   (logos, avatars, icons), keep that size while rotated instead of growing to
-  their full natural size.
+  their full natural size. An image whose `width` and `height` attributes do
+  not match its own proportions is still shown at its own proportions.
 - A rotated page keeps the site's own layout: it is laid out at the frame's
   width exactly as in a window that wide. Top-level blocks used to shrink to
   their content, so a full-width header became a short centered bar, a 60%
